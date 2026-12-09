@@ -27,3 +27,45 @@ body {
 .messaggio { padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
 .messaggio.successo { background: #e6f4ea; color: var(--successo); }
 .messaggio.errore { background: #fdecea; color: var(--errore); }
+
+.login {
+  max-width: 400px;
+}
+
+.scheda {
+  background: #fff;
+  border: 1px solid var(--bordo);
+  border-radius: 8px;
+  padding: 24px;
+}
+
+label {
+  display: block;
+  margin: 12px 0 4px;
+  font-weight: 600;
+}
+
+input,
+select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+  font: inherit;
+}
+
+button {
+  margin-top: 16px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  background: var(--primario);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

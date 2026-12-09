@@ -3,27 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Academy aziendale</title>
+  <title>Accedi - Academy aziendale</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-  <main class="contenitore">
+  <main class="contenitore login">
     <h1>Academy aziendale</h1>
-    <p id="stato" class="messaggio">Verifica connessione al backend...</p>
+
+    <form id="form-login" class="scheda">
+      <h2>Accedi</h2>
+
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" required autocomplete="username">
+
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required autocomplete="current-password">
+
+      <button type="submit" id="bottone-login">Accedi</button>
+
+      <p id="messaggio" class="messaggio" hidden></p>
+    </form>
   </main>
 
   <script src="/js/api.js"></script>
-  <script>
-    const stato = document.getElementById('stato');
-    api('/health')
-      .then(() => {
-        stato.textContent = 'Backend e database raggiungibili.';
-        stato.classList.add('successo');
-      })
-      .catch((err) => {
-        stato.textContent = `Backend non raggiungibile: ${err.message}`;
-        stato.classList.add('errore');
-      });
-  </script>
+  <script src="/js/index.js"></script>
 </body>
 </html>

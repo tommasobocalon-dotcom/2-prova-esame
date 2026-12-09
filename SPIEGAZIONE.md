@@ -328,4 +328,33 @@ utenti ◄──────────── assegnazioni ──────�
 - **File / righe**: `web/index.html` righe 1–29, `web/css/style.css`
 - **Cosa**: chiama `/api/health` e mostra se backend e database sono raggiungibili.
 - **Collegato con**: `web/js/api.js`, `api/src/app.js` righe 14–17.
-- **Perché**: verifica che tutta la catena browser → Nginx → API → PostgreSQL funzioni. Al passo 4 diventerà la pagina di login.
+- **Perché**: verifica che tutta la catena browser → Nginx → API → PostgreSQL funzioni.
+- **Aggiornamento**: sostituita dalla pagina di login (F3); ora la catena la verifica il login stesso.
+
+### F3. Pagina di login — 09/12/2026
+- **File / righe**:
+  - `web/index.html`
+    - riga 6: titolo della scheda del browser;
+    - riga 10: classe `login` → form stretto (400px);
+    - righe 13–25: `<form id="form-login">` con email (righe 16–17), password (righe 19–20), bottone (riga 22) e spazio per i messaggi (riga 24, nascosto con `hidden`);
+    - `type="email"` e `required` → validazione HTML5, solo un aiuto: il controllo vero lo fa il backend;
+    - righe 28–29: prima `api.js` (funzione `api()`), poi `index.js` che la usa.
+  - `web/js/index.js`
+    - righe 4–6: se c'è già un token, l'utente è loggato → va subito alla dashboard;
+    - righe 8–10: prende form, bottone e messaggio dall'HTML;
+    - riga 12: ascolta l'invio del form (bottone o tasto Invio);
+    - riga 13: `preventDefault()` blocca il ricaricamento della pagina: la chiamata la facciamo con `fetch` (CSR);
+    - righe 16–18: **stato di caricamento**: bottone disabilitato e testo "Accesso in corso...", così non si invia due volte;
+    - righe 21–27: `POST /api/utenti/login` con email (senza spazi ai lati, `trim()`) e password;
+    - righe 30–31: salva `token` e `utente` in `localStorage` (restano anche chiudendo la scheda);
+    - riga 33: va alla dashboard;
+    - righe 34–38: **errore**: mostra in rosso il messaggio del backend (es. "Email o password non corretti");
+    - righe 39–43: `finally` riabilita sempre il bottone.
+  - `web/css/style.css` righe 31–71: stile di login (`.login`), riquadro (`.scheda`), etichette, campi (`input`, `select`), bottoni e bottone disabilitato. Le regole di `input`, `select` e `button` sono generiche: valgono anche per i form futuri.
+- **Collegato con**: `web/js/api.js` (riga 6 legge il token salvato qui; righe 17–19 trasformano gli errori del backend nel messaggio mostrato); backend `POST /api/utenti/login` (B5); colori da `:root` in `style.css` righe 1–10; dopo il login porta a `dashboard.html` (prossimo passo).
+- **Perché**:
+  - la traccia chiede un frontend **CSR** separato che comunica solo via API: la pagina non si ricarica, il login passa da `fetch`;
+  - la traccia chiede un messaggio chiaro per credenziali errate e la gestione di caricamento ed errore;
+  - il ruolo salvato in `localStorage` serve **solo** a decidere cosa mostrare: se qualcuno lo modifica dal browser non ottiene niente, perché il backend legge il ruolo dal token firmato (`richiediRuolo`, B7).
+- **Errori corretti in revisione**: in `index.html` l'attributo `autocomplete="user` era troncato (mancavano `name">`), il campo email rompeva il form; `style.css` era stato sostituito invece di aggiunto in fondo, quindi erano spariti colori, `body`, `.contenitore` e `.messaggio` (ripristinati, righe 1–29).
+- **Test fatto**: Nginx serve `index.html`, `js/index.js` e `css/style.css` (200). La dashboard ancora non esiste: dopo il login si vede un 404, normale fino al prossimo passo.
