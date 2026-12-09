@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Academy aziendale</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="contenitore">
+    <h1>Academy aziendale</h1>
+    <p id="stato" class="messaggio">Verifica connessione al backend...</p>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const stato = document.getElementById('stato');
+    api('/health')
+      .then(() => {
+        stato.textContent = 'Backend e database raggiungibili.';
+        stato.classList.add('successo');
+      })
+      .catch((err) => {
+        stato.textContent = `Backend non raggiungibile: ${err.message}`;
+        stato.classList.add('errore');
+      });
+  </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Academy aziendale API",
+    "version": "1.0.0",
+    "description": "API per la gestione dei percorsi formativi interni."
+  },
+  "servers": [{ "url": "http://localhost:3000" }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    }
+  },
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": ["Sistema"],
+        "summary": "Verifica che API e database siano raggiungibili",
+        "security": [],
+        "responses": { "200": { "description": "API e database attivi" } }
+      }
+    }
+  }
+}
