@@ -109,14 +109,14 @@ SPIEGAZIONE.md          diario dettagliato del progetto (file, righe, motivi)
 
 ## Deploy su Render
 
-L'applicazione è pubblicata su [Render](https://render.com) con il file `render.yaml` (Blueprint), che crea tre risorse:
+L'applicazione è pubblicata su [Render](https://render.com) (API e frontend, file `render.yaml`) con il database su [Neon](https://neon.com):
 
 | Risorsa | Indirizzo |
 |---|---|
 | Frontend (sito statico, cartella `web/`) | https://academy-tommaso-bocalon.onrender.com |
 | API (Node.js, cartella `api/`) | https://api-academy-tommaso-bocalon.onrender.com/api |
 | Swagger | https://api-academy-tommaso-bocalon.onrender.com/api-docs |
-| Database | PostgreSQL di Render (piano free) |
+| Database | PostgreSQL su Neon (piano free) |
 
 Note:
 - con il piano gratuito l'API si "addormenta" dopo 15 minuti senza richieste: **la prima chiamata può impiegare fino a un minuto**, poi è veloce;
@@ -124,10 +124,6 @@ Note:
 - le credenziali di test sono le stesse della tabella sopra.
 
 Passi per ripetere il deploy:
-1. Su Render: **New → Blueprint**, scegliere questo repository e confermare: vengono creati database, API e frontend.
-2. Caricare tabelle e dati di prova nel database. Dalla pagina del database su Render copiare l'**External Database URL**, poi dalla cartella del progetto:
-   ```bash
-   docker run --rm -i postgres:16-alpine psql "<External Database URL>" -v ON_ERROR_STOP=1 < db/schema.sql
-   docker run --rm -i postgres:16-alpine psql "<External Database URL>" -v ON_ERROR_STOP=1 < db/seed.sql
-   ```
+1. Su Neon: creare un progetto (PostgreSQL 16), aprire **SQL Editor** ed eseguire prima il contenuto di `db/schema.sql`, poi quello di `db/seed.sql`. Copiare la **connection string** (pulsante Connect).
+2. Su Render: **New → Blueprint**, scegliere questo repository: vengono creati API e frontend. Quando chiede `DATABASE_URL`, incollare la connection string di Neon.
 3. Aprire il frontend e fare il login.

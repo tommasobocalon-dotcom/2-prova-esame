@@ -1,12 +1,6 @@
 # Deploy su Render (https://render.com) con un "Blueprint": crea in un colpo solo
-# database PostgreSQL, backend (API) e frontend (sito statico).
+# backend (API) e frontend (sito statico). Il database PostgreSQL è su Neon (https://neon.com).
 # Nomi con nome e cognome, come chiede la traccia per l'URL del deploy.
-
-databases:
-  - name: academy-db-tommaso-bocalon
-    plan: free
-    databaseName: academy
-    user: academy
 
 services:
   # Backend Node.js + Express: stessa app che in locale gira nel container "api"
@@ -21,10 +15,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "20"
-      - key: DATABASE_URL          # collegamento interno al database creato sopra
-        fromDatabase:
-          name: academy-db-tommaso-bocalon
-          property: connectionString
+      - key: DATABASE_URL          # stringa di connessione di Neon: si inserisce a mano su Render, mai nel codice
+        sync: false
       - key: JWT_SECRET            # segreto generato da Render, mai scritto nel codice
         generateValue: true
       - key: CORS_ORIGIN           # solo il frontend può chiamare le API dal browser

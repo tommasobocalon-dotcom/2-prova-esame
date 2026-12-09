@@ -100,24 +100,25 @@ Docker esegue ogni parte dell'app (database, backend, frontend) in un **containe
 - **Collegato con**: `docker-compose.yml` riga 26; `api/package.json` e `api/package-lock.json`.
 - **Perché**: copiare prima solo `package*.json` permette a Docker di riusare le dipendenze già installate quando cambia solo il codice, quindi la ricostruzione è più veloce. `npm ci` installa le versioni esatte del lock file.
 
-### K5. Deploy su Render — 09/12/2026
+### K5. Deploy su Render (API e frontend) e Neon (database) — 09/12/2026
 - **File / righe**:
   - `render.yaml` (nuovo, nella cartella principale): **Blueprint** di Render, cioè la descrizione di cosa creare online.
-    - righe 5–9: database PostgreSQL `academy-db-tommaso-bocalon` (piano free);
-    - righe 13–31: servizio API `api-academy-tommaso-bocalon`: parte dalla cartella `api` (riga 17), installa con `npm ci` (riga 18), avvia con `npm start` (riga 19), controlla che risponda su `/api/health` (riga 20);
-      - righe 24–27: `DATABASE_URL` preso dal database creato sopra (`fromDatabase`);
-      - righe 28–29: `JWT_SECRET` **generato da Render** (`generateValue`): il segreto non è mai scritto nel codice né su GitHub;
-      - righe 30–31: `CORS_ORIGIN` = indirizzo del frontend online;
-    - righe 34–38: frontend `academy-tommaso-bocalon` come **sito statico**: pubblica la cartella `web/` così com'è (nessuna build).
+    - righe 7–23: servizio API `api-academy-tommaso-bocalon`: parte dalla cartella `api` (riga 11), installa con `npm ci` (riga 12), avvia con `npm start` (riga 13), controlla che risponda su `/api/health` (riga 14);
+      - righe 18–19: `DATABASE_URL` con `sync: false` → Render la chiede durante la creazione e si incolla la connection string di **Neon**: la password del database non finisce né nel codice né su GitHub;
+      - righe 20–21: `JWT_SECRET` **generato da Render** (`generateValue`);
+      - righe 22–23: `CORS_ORIGIN` = indirizzo del frontend online;
+    - righe 26–30: frontend `academy-tommaso-bocalon` come **sito statico**: pubblica la cartella `web/` così com'è (nessuna build).
+  - Database su **Neon** (PostgreSQL gestito, piano free): tabelle e dati caricati una volta eseguendo `db/schema.sql` e `db/seed.sql` nel SQL Editor di Neon.
   - `web/js/api.js` righe 2–4: l'indirizzo dell'API dipende da dove gira la pagina: `localhost` → `http://localhost:3000/api`, altrimenti l'API su Render.
   - `api/openapi.json` riga 8: `"servers": [{ "url": "/" }]` → Swagger chiama le API sullo **stesso indirizzo** da cui è aperto, quindi funziona sia in locale sia online (prima puntava sempre a `localhost:3000`).
   - `README.md` sezione "Deploy su Render": indirizzi online e passi per ripetere il deploy.
-- **Collegato con**: `api/src/server.js` (usa `PORT`, che su Render è impostata da Render), `api/src/db.js` (`DATABASE_URL`), `api/src/auth.js` (`JWT_SECRET`), `api/src/app.js` riga 9 (`CORS_ORIGIN`); `db/schema.sql` e `db/seed.sql`, caricati a mano una volta nel database di Render.
+- **Collegato con**: `api/src/server.js` (usa `PORT`, impostata da Render), `api/src/db.js` (`DATABASE_URL`; la stringa di Neon contiene `sslmode=require`, quindi `pg` usa una connessione cifrata), `api/src/auth.js` (`JWT_SECRET`), `api/src/app.js` riga 9 (`CORS_ORIGIN`).
 - **Perché**:
   - la traccia assegna punteggio aggiuntivo al deployment, con **nome e cognome nell'URL** (`academy-tommaso-bocalon.onrender.com`);
-  - con il Blueprint tutta la configurazione è in un file del repository: si rifà il deploy uguale in pochi clic;
-  - su Render non c'è Docker Compose: i tre servizi del `docker-compose.yml` diventano tre risorse di Render (database, servizio Node, sito statico). Su Render gli script di `docker-entrypoint-initdb.d` non esistono, per questo schema e seed si caricano una volta con `psql`.
-- **Limiti del piano gratuito**: l'API si sospende dopo 15 minuti senza richieste (la prima risposta può impiegare circa un minuto); il database gratuito ha una scadenza fissata da Render.
+  - Neon per il database: il PostgreSQL gratuito di Neon **non scade**, quello gratuito di Render sì; in più Neon ha un editor SQL nel browser per caricare schema e seed;
+  - con il Blueprint la configurazione di Render è in un file del repository: si rifà il deploy uguale in pochi clic;
+  - su Render e Neon non c'è Docker Compose: i servizi del `docker-compose.yml` diventano un servizio Node e un sito statico su Render più un database su Neon. Gli script di `docker-entrypoint-initdb.d` non esistono, per questo schema e seed si eseguono una volta a mano.
+- **Limiti del piano gratuito**: l'API su Render si sospende dopo 15 minuti senza richieste (la prima risposta può impiegare circa un minuto); anche Neon sospende il database quando non è usato, ma si riattiva da solo in pochi secondi.
 
 ---
 
