@@ -39,7 +39,6 @@ CREATE TABLE assegnazioni (
     CHECK (data_completamento IS NULL OR data_completamento >= data_assegnazione)
 );
 
--- Vista delle assegnazioni con lo stato calcolato in base alla data di oggi:
 -- un'assegnazione ancora "Assegnato" con scadenza passata viene mostrata come "Scaduto"
 CREATE VIEW v_assegnazioni AS
 SELECT a.*,

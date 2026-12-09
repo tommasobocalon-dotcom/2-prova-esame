@@ -145,11 +145,11 @@ utenti ◄──────────── assegnazioni ──────�
   - i `CHECK` su più colonne si scrivono come righe a parte, dopo le colonne.
 
 ### DB5. View `v_assegnazioni` (stato "Scaduto") — 09/12/2026
-- **File / righe**: `db/schema.sql` righe 44–50
-  - riga 44 `CREATE VIEW v_assegnazioni AS` → crea una "tabella virtuale": una query salvata con un nome, senza dati propri;
-  - riga 45 `SELECT a.*` → prende tutte le colonne di `assegnazioni` (`a` è l'alias della tabella);
-  - righe 46–49 `CASE WHEN ... THEN 'Scaduto' ELSE a.stato END AS stato_effettivo` → aggiunge la colonna `stato_effettivo`: se lo stato è `Assegnato` **e** la scadenza è prima di oggi (`CURRENT_DATE`) mostra `Scaduto`, altrimenti lo stato salvato;
-  - riga 50 `FROM assegnazioni a` → i dati vengono dalla tabella `assegnazioni`.
+- **File / righe**: `db/schema.sql` righe 43–49
+  - riga 43 `CREATE VIEW v_assegnazioni AS` → crea una "tabella virtuale": una query salvata con un nome, senza dati propri;
+  - riga 44 `SELECT a.*` → prende tutte le colonne di `assegnazioni` (`a` è l'alias della tabella);
+  - righe 45–48 `CASE WHEN ... THEN 'Scaduto' ELSE a.stato END AS stato_effettivo` → aggiunge la colonna `stato_effettivo`: se lo stato è `Assegnato` **e** la scadenza è prima di oggi (`CURRENT_DATE`) mostra `Scaduto`, altrimenti lo stato salvato;
+  - riga 49 `FROM assegnazioni a` → i dati vengono dalla tabella `assegnazioni`.
 - **Collegato con**: tabella `assegnazioni` (righe 29–40). In futuro tutte le **letture** del backend (liste, filtri, statistiche) useranno `v_assegnazioni` e `stato_effettivo`; le **scritture** (inserire, completare, annullare) restano sulla tabella `assegnazioni`.
 - **Perché**:
   - nessuno cambia lo stato quando la scadenza passa: la view lo calcola da sola a ogni lettura, quindi è sempre aggiornato alla data di oggi;
@@ -157,6 +157,26 @@ utenti ◄──────────── assegnazioni ──────�
   - il dato salvato non viene toccato: se il referente sposta la scadenza in avanti, l'assegnazione torna `Assegnato` da sola;
   - serve anche `stato = 'Assegnato'` nella condizione: un corso `Completato` o `Annullato` con scadenza passata non deve diventare `Scaduto`.
 - **Test fatto**: 4 assegnazioni di prova con scadenza futura, scadenza passata, completata e annullata. Solo quella "Assegnato" con scadenza passata risulta `Scaduto`.
+
+### DB6. Caricamento dello schema nel database — 09/12/2026
+- **File / righe**: nessun file modificato; comandi `docker compose down -v` e `docker compose up -d`.
+- **Cosa**: cancellato il volume del database (era vuoto) e riavviato. PostgreSQL ha trovato il volume vuoto ed eseguito `schema.sql`; ora il DB contiene le 4 tabelle e la view.
+- **Collegato con**: `docker-compose.yml` righe 17–18 (gli script montati in `/docker-entrypoint-initdb.d`).
+- **Perché**: gli script di avvio di PostgreSQL girano **solo a volume vuoto**. Ogni volta che cambiano `schema.sql` o `seed.sql` bisogna rifare `down -v` + `up` (cancella i dati del DB).
+
+### DB7. Dati di prova `seed.sql` (in corso) — 09/12/2026
+- **File / righe**: `db/seed.sql`
+  - righe 1–8: intestazione; tutti gli utenti di prova hanno password `Password123!`;
+  - riga 10 `BEGIN;` e riga 30 `COMMIT;` → tutto il seed è una **transazione**: o entra tutto o niente;
+  - riga 13 `TRUNCATE ... RESTART IDENTITY CASCADE` → svuota le tabelle e fa ripartire gli id da 1, così il seed si può rieseguire;
+  - righe 19–20: utenti (per ora il referente Alvise Marchi);
+  - righe 27–28: categorie (per ora "Sicurezza").
+- **Collegato con**: tabelle di `db/schema.sql`; `docker-compose.yml` riga 18 lo esegue dopo lo schema.
+- **Perché**:
+  - la traccia chiede dati iniziali realistici e le credenziali degli utenti di test;
+  - nel campo `password` c'è l'**hash bcrypt** di `Password123!` (60 caratteri, inizia con `$2b$10$`), mai la password in chiaro. È generato con `docker compose exec api node -e "console.log(require('bcryptjs').hashSync('Password123!', 10))"`; lo stesso hash vale per tutti gli utenti di prova;
+  - ogni `INSERT` finisce con `;`, altrimenti PostgreSQL legge l'istruzione successiva come parte della stessa.
+- **Da completare**: altri utenti (obiettivo 2 referenti + 5 dipendenti), altre categorie, corsi, assegnazioni.
 
 ---
 
