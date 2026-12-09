@@ -11,9 +11,17 @@ Repository: https://github.com/tommasobocalon-dotcom/2-prova-esame.git
 1. Implemento una funzionalità e te la faccio controllare.
 2. Controlla la funzionalità: correttezza rispetto alla traccia, autorizzazioni lato backend, validazioni lato server, bug evidenti. Segnala i problemi, non riscrivere codice non richiesto.
 3. Alla fine chiedimi sempre: **"Vuoi committare e pushare?"**
-4. Se rispondo sì: `git add` dei soli file pertinenti, commit con messaggio Conventional Commits in italiano (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`), push sul branch corrente.
+4. Se rispondo sì, **prima del commit aggiorna sempre `SPIEGAZIONE.md` senza che te lo chieda** (vedi sotto) e includilo nel commit. Poi `git add` dei soli file pertinenti, commit con messaggio Conventional Commits in italiano (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`), push sul branch corrente.
 5. Mai committare o pushare senza la mia conferma esplicita. Mai `--force`, mai riscrivere la history.
 6. Mai committare file `.env`, credenziali reali, `node_modules`, build output, database locali.
+
+## SPIEGAZIONE.md (obbligatorio a ogni commit)
+
+Diario del progetto per l'esame. Prima di ogni commit aggiungi o aggiorna le voci per ciò che è cambiato:
+- Metti la voce nella sezione giusta: DOCUMENTAZIONE, DOCKER, DATABASE, BACKEND, FRONTEND (aggiungine una nuova se serve). Codice progressivo (es. DB5, B4, F3) e data.
+- Campi di ogni voce: **File / righe** (numeri di riga reali e aggiornati), **Cosa**, **Collegato con** (altri file e righe con cui interagisce), **Perché** (motivo e regola della traccia soddisfatta).
+- Se una modifica sposta le righe di voci già scritte, aggiorna anche quei numeri.
+- Linguaggio semplice: deve servirmi per spiegare all'esame cosa ho fatto.
 
 ## Stack
 

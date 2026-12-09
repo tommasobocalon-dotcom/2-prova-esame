@@ -1,0 +1,192 @@
+# Spiegazione passo passo del progetto
+
+Diario di tutto quello che è stato fatto, per sapere **cosa**, **dove** e **perché**.
+Aggiornato prima di ogni commit.
+
+Ogni voce indica:
+- **File / righe**: dove si trova
+- **Cosa**: cosa è stato fatto
+- **Collegato con**: con quali altre parti del progetto interagisce
+- **Perché**: il motivo della scelta (e quale regola della traccia soddisfa)
+
+Indice:
+1. [DOCUMENTAZIONE](#documentazione)
+2. [DOCKER](#docker)
+3. [DATABASE](#database)
+4. [BACKEND](#backend)
+5. [FRONTEND](#frontend)
+
+---
+
+## DOCUMENTAZIONE
+
+### D1. Direttive del progetto — 09/12/2026
+- **File / righe**: `CLAUDE.md` (tutto il file)
+- **Cosa**: regole di lavoro: workflow controllo → commit → push, stack, struttura, requisiti della traccia, regole Docker.
+- **Collegato con**: `prd.md` (dettagli), `SPIEGAZIONE.md` (questo file).
+- **Perché**: avere in un posto solo le regole da rispettare a ogni passo, così nessuna regola della traccia viene dimenticata.
+
+### D2. Documento dei requisiti (PRD) — 09/12/2026
+- **File / righe**: `prd.md` (tutto il file)
+- **Cosa**: traduzione della traccia in specifiche: ruoli, user story, modello dati, API, validazioni, sicurezza, pagine, seed, piano di sviluppo, criteri di accettazione.
+- **Collegato con**: tutto il progetto; il piano di sviluppo (sezione 13) decide l'ordine dei passi.
+- **Perché**: la traccia lascia libere molte scelte (nomi, endpoint, come calcolare "Scaduto"...). Il PRD le fissa una volta per tutte.
+
+### D3. Diario `SPIEGAZIONE.md` — 09/12/2026
+- **File / righe**: `SPIEGAZIONE.md` (questo file); regola in `CLAUDE.md` (punto 4 del workflow e sezione "SPIEGAZIONE.md").
+- **Cosa**: registro di ogni parte del progetto con file, righe, collegamenti e motivi. Viene aggiornato prima di ogni commit.
+- **Collegato con**: `CLAUDE.md`, che obbliga ad aggiornarlo; `prd.md`, che lo elenca nella struttura del progetto.
+- **Perché**: all'esame devo saper spiegare cosa ho fatto e perché. Il diario lo tiene in ordine passo per passo.
+
+---
+
+## DOCKER
+
+### K1. Perché Docker
+Docker esegue ogni parte dell'app (database, backend, frontend) in un **container** già configurato.
+- un solo comando avvia tutto: `docker compose up -d --build`;
+- chi valuta non deve installare PostgreSQL né Node.js;
+- stesso ambiente su ogni computer e sul server;
+- il database si crea da solo con tabelle e dati di prova, e si azzera con `docker compose down -v`.
+
+### K2. File `docker-compose.yml` — 09/12/2026
+- **File / righe**: `docker-compose.yml`
+  - righe 4–23: servizio `db` (PostgreSQL 16)
+  - righe 25–38: servizio `api` (backend Node.js)
+  - righe 40–47: servizio `web` (frontend con Nginx)
+  - righe 49–64: servizio `pgadmin` (interfaccia grafica per il DB)
+  - righe 66–67: volume `pgdata`
+- **Cosa**: descrive i 4 container e come comunicano.
+- **Collegato con**:
+  - righe 17–18 → montano `db/schema.sql` e `db/seed.sql` come script di avvio di PostgreSQL (eseguiti solo a database vuoto);
+  - riga 31 → `DATABASE_URL` usato da `api/src/db.js`; l'host è `db`, cioè il nome del servizio;
+  - riga 26 → costruisce l'immagine da `api/Dockerfile`;
+  - riga 47 → pubblica la cartella `web/`;
+  - riga 62 → `db/pgadmin/servers.json` (connessione pgAdmin già pronta);
+  - tutte le `${...}` → valori presi da `.env`.
+- **Perché**:
+  - `healthcheck` (righe 19–23) + `depends_on: condition: service_healthy` (righe 36–38): il backend parte solo quando il DB è pronto, altrimenti andrebbe in errore all'avvio;
+  - volume `pgdata`: i dati restano anche se il container viene riavviato;
+  - porta DB 5434 (non 5432): sul computer giravano già altri PostgreSQL sulle porte 5432 e 5433.
+
+### K3. Configurazione `.env.example` e `.gitignore` — 09/12/2026
+- **File / righe**: `.env.example` (righe 1–11), `.gitignore` (righe 1–3)
+- **Cosa**: elenco delle variabili (utente DB, password, porte, segreto JWT...). `.env` è la copia reale e **non** viene committato.
+- **Collegato con**: `docker-compose.yml` legge `.env` automaticamente.
+- **Perché**: password e segreti non devono finire su GitHub. `.env.example` mostra quali variabili servono, senza valori reali.
+
+### K4. Immagine del backend `api/Dockerfile` — 09/12/2026
+- **File / righe**: `api/Dockerfile` righe 1–11, `api/.dockerignore`
+- **Cosa**: parte da Node 20 (riga 1), installa le dipendenze (righe 5–6), copia il codice (riga 8), avvia `src/server.js` (riga 11).
+- **Collegato con**: `docker-compose.yml` riga 26; `api/package.json` e `api/package-lock.json`.
+- **Perché**: copiare prima solo `package*.json` permette a Docker di riusare le dipendenze già installate quando cambia solo il codice, quindi la ricostruzione è più veloce. `npm ci` installa le versioni esatte del lock file.
+
+---
+
+## DATABASE
+
+Tutto in `db/schema.sql`. Le tabelle sono in ordine di dipendenza: una tabella può riferirsi solo a tabelle già create.
+
+```
+utenti ◄──────────── assegnazioni ────────────► corsi ────► categorie
+        dipendente_id              corso_id          categoria_id
+```
+
+### DB1. Tabella `utenti` — 09/12/2026
+- **File / righe**: `db/schema.sql` righe 2–10
+- **Cosa**: tabella unica per dipendenti e referenti, distinti dal campo `ruolo`.
+  - riga 3 `id SERIAL PRIMARY KEY` → id generato automaticamente;
+  - riga 6 `email ... NOT NULL UNIQUE` → obbligatoria e senza duplicati;
+  - riga 7 `password VARCHAR(255)` → contiene l'**hash bcrypt**, non la password;
+  - righe 8–9 `ruolo ... DEFAULT 'DIPENDENTE' CHECK (...)` → solo `DIPENDENTE` o `REFERENTE`.
+- **Collegato con**: `assegnazioni.dipendente_id` (riga 32) punta a `utenti.id`.
+- **Perché**:
+  - la traccia chiede "email obbligatoria e univoca" e "password non vuota";
+  - `UNIQUE` da solo accetta più email NULL, per questo serve anche `NOT NULL`;
+  - hash bcrypt: è irreversibile e ha il salt, quindi se il DB viene rubato le password restano illeggibili. L'hash è lungo 60 caratteri; 255 lascia margine per algoritmi futuri;
+  - `SERIAL` e non `AUTO_INCREMENT`: `AUTO_INCREMENT` è sintassi MySQL, non PostgreSQL;
+  - nomi in minuscolo: PostgreSQL converte comunque in minuscolo i nomi senza virgolette.
+
+### DB2. Tabella `categorie` — 09/12/2026
+- **File / righe**: `db/schema.sql` righe 13–16
+- **Cosa**: elenco delle categorie, con `nome` univoco (riga 15).
+- **Collegato con**: `corsi.categoria_id` (riga 23) punta a `categorie.id`.
+- **Perché**: se la categoria fosse testo libero dentro ogni corso, "Sicurezza", "sicurezza" e "Sicureza" sarebbero 3 categorie diverse, e filtri e statistiche per categoria verrebbero sbagliati. Con una tabella dedicata ogni categoria esiste una volta sola.
+
+### DB3. Tabella `corsi` — 09/12/2026
+- **File / righe**: `db/schema.sql` righe 19–27
+- **Cosa**: catalogo dei corsi.
+  - riga 21 `CHECK (trim(titolo) <> '')` → titolo non vuoto né di soli spazi;
+  - riga 22 `descrizione TEXT` → facoltativa;
+  - riga 23 `categoria_id ... REFERENCES categorie(id)` → **chiave esterna**;
+  - riga 24 `CHECK (durata_ore > 0)` → durata positiva; `NUMERIC(5,2)` permette valori come 1,5 ore;
+  - righe 25–26 `obbligatorio` / `attivo` → booleani; un corso nuovo nasce attivo e non obbligatorio.
+- **Collegato con**: `categorie` (riga 23); `assegnazioni.corso_id` (riga 31) punta a `corsi.id`.
+- **Perché**:
+  - la traccia chiede "titolo obbligatorio", "categoria obbligatoria", "durata maggiore di zero";
+  - la chiave esterna impedisce di usare una categoria inesistente e di cancellare una categoria ancora usata da un corso;
+  - `attivo` serve per la regola "un corso non attivo non può essere usato per nuove assegnazioni".
+
+### DB4. Tabella `assegnazioni` — 09/12/2026
+- **File / righe**: `db/schema.sql` righe 29–40
+- **Cosa**: collega un corso a un dipendente.
+  - riga 31 `corso_id ... REFERENCES corsi(id)` → chiave esterna verso il corso;
+  - riga 32 `dipendente_id ... REFERENCES utenti(id)` → chiave esterna verso l'utente;
+  - riga 33 `DEFAULT CURRENT_DATE` → se non indicata, la data di assegnazione è oggi;
+  - righe 35–36 `stato ... CHECK (IN ...)` → solo `Assegnato`, `Completato`, `Scaduto`, `Annullato`;
+  - riga 37 `data_completamento` → senza `NOT NULL`, resta vuota finché il corso non è completato;
+  - riga 38 `CHECK (data_scadenza >= data_assegnazione)`;
+  - riga 39 `CHECK (data_completamento IS NULL OR data_completamento >= data_assegnazione)`.
+- **Collegato con**: `corsi` (riga 31), `utenti` (riga 32).
+- **Perché**:
+  - riga 31: la chiave esterna soddisfa da sola la regola "un corso non può essere eliminato se ha assegnazioni collegate". PostgreSQL rifiuta il `DELETE` di un corso ancora usato, senza scrivere altro codice;
+  - righe 35–39: sono le validazioni della traccia su stato e date, controllate direttamente dal database come ultima difesa (il backend le ricontrollerà per dare messaggi chiari);
+  - riga 39: `IS NULL OR ...` traduce il "se presente" della traccia: data vuota va bene, data presente deve venire dopo l'assegnazione;
+  - i `CHECK` su più colonne si scrivono come righe a parte, dopo le colonne.
+
+---
+
+## BACKEND
+
+### B1. Avvio del server Express — 09/12/2026
+- **File / righe**: `api/src/server.js` righe 1–7
+- **Cosa**: avvia l'app sulla porta `PORT` (default 3000).
+- **Collegato con**: `api/src/app.js`; `PORT` da `docker-compose.yml` riga 30.
+- **Perché**: tenere l'avvio separato dalla configurazione dell'app è la struttura standard di Express.
+
+### B2. Configurazione dell'app — 09/12/2026
+- **File / righe**: `api/src/app.js`
+  - riga 9: CORS, permette solo all'indirizzo del frontend di chiamare le API;
+  - riga 10: lettura del JSON nel corpo delle richieste;
+  - riga 12: Swagger UI su `/api-docs`;
+  - righe 14–17: `/api/health`, verifica che API e database rispondano;
+  - righe 19–21: risposta 404 in JSON per le API inesistenti;
+  - righe 23–26: gestione degli errori imprevisti (500), senza mostrare dettagli interni.
+- **Collegato con**: `api/openapi.json` (Swagger), `api/src/db.js`, `CORS_ORIGIN` da `.env`.
+- **Perché**: frontend e backend sono su porte diverse (8080 e 3000), quindi senza CORS il browser blocca le chiamate. Swagger è lo strumento di test delle API richiesto dalla traccia.
+
+### B3. Connessione al database — 09/12/2026
+- **File / righe**: `api/src/db.js` righe 1–3
+- **Cosa**: crea un `Pool` di connessioni PostgreSQL con `DATABASE_URL`.
+- **Collegato con**: `docker-compose.yml` riga 31; usato da `app.js` e in futuro da tutte le route.
+- **Perché**: un pool riusa le connessioni invece di aprirne una nuova a ogni richiesta. Non usiamo un ORM: le query SQL scritte a mano sono più semplici da spiegare.
+
+---
+
+## FRONTEND
+
+### F1. Funzione `api()` per chiamare il backend — 09/12/2026
+- **File / righe**: `web/js/api.js` righe 1–21
+- **Cosa**:
+  - riga 2: indirizzo del backend;
+  - riga 6: legge il token salvato dopo il login;
+  - riga 11: lo aggiunge come header `Authorization: Bearer ...`;
+  - righe 16–19: se la risposta è un errore, lancia un `Error` con il messaggio del server.
+- **Collegato con**: tutte le pagine HTML (per ora `web/index.html` riga 15).
+- **Perché**: una sola funzione gestisce token ed errori per tutte le pagine, così ogni pagina non deve ripetere lo stesso codice.
+
+### F2. Pagina iniziale di prova — 09/12/2026
+- **File / righe**: `web/index.html` righe 1–29, `web/css/style.css`
+- **Cosa**: chiama `/api/health` e mostra se backend e database sono raggiungibili.
+- **Collegato con**: `web/js/api.js`, `api/src/app.js` righe 14–17.
+- **Perché**: verifica che tutta la catena browser → Nginx → API → PostgreSQL funzioni. Al passo 4 diventerà la pagina di login.

@@ -25,3 +25,16 @@ CREATE TABLE corsi (
     obbligatorio  BOOLEAN NOT NULL DEFAULT FALSE,
     attivo        BOOLEAN NOT NULL DEFAULT TRUE
 );
+-- Assegnazioni: collegano un corso a un dipendente
+CREATE TABLE assegnazioni (
+    id                  SERIAL PRIMARY KEY,
+    corso_id            INT  NOT NULL REFERENCES corsi(id),    -- impedisce di eliminare un corso con assegnazioni
+    dipendente_id       INT  NOT NULL REFERENCES utenti(id),
+    data_assegnazione   DATE NOT NULL DEFAULT CURRENT_DATE,
+    data_scadenza       DATE NOT NULL,
+    stato               VARCHAR(20) NOT NULL DEFAULT 'Assegnato'
+                        CHECK (stato IN ('Assegnato', 'Completato', 'Scaduto', 'Annullato')),
+    data_completamento  DATE,                                  -- valorizzata solo quando il corso è completato
+    CHECK (data_scadenza >= data_assegnazione),
+    CHECK (data_completamento IS NULL OR data_completamento >= data_assegnazione)
+);

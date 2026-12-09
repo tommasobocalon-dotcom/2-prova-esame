@@ -68,6 +68,7 @@ Frontend senza framework e senza build: pagine HTML statiche, ognuna con il prop
 ├── .env.example                # variabili usate da Compose (copiare in .env)
 ├── README.md
 ├── CLAUDE.md
+├── SPIEGAZIONE.md              # diario: cosa è stato fatto, dove e perché
 └── prd.md
 ```
 
