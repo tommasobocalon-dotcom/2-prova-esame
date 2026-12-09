@@ -144,6 +144,20 @@ utenti ◄──────────── assegnazioni ──────�
   - riga 39: `IS NULL OR ...` traduce il "se presente" della traccia: data vuota va bene, data presente deve venire dopo l'assegnazione;
   - i `CHECK` su più colonne si scrivono come righe a parte, dopo le colonne.
 
+### DB5. View `v_assegnazioni` (stato "Scaduto") — 09/12/2026
+- **File / righe**: `db/schema.sql` righe 44–50
+  - riga 44 `CREATE VIEW v_assegnazioni AS` → crea una "tabella virtuale": una query salvata con un nome, senza dati propri;
+  - riga 45 `SELECT a.*` → prende tutte le colonne di `assegnazioni` (`a` è l'alias della tabella);
+  - righe 46–49 `CASE WHEN ... THEN 'Scaduto' ELSE a.stato END AS stato_effettivo` → aggiunge la colonna `stato_effettivo`: se lo stato è `Assegnato` **e** la scadenza è prima di oggi (`CURRENT_DATE`) mostra `Scaduto`, altrimenti lo stato salvato;
+  - riga 50 `FROM assegnazioni a` → i dati vengono dalla tabella `assegnazioni`.
+- **Collegato con**: tabella `assegnazioni` (righe 29–40). In futuro tutte le **letture** del backend (liste, filtri, statistiche) useranno `v_assegnazioni` e `stato_effettivo`; le **scritture** (inserire, completare, annullare) restano sulla tabella `assegnazioni`.
+- **Perché**:
+  - nessuno cambia lo stato quando la scadenza passa: la view lo calcola da sola a ogni lettura, quindi è sempre aggiornato alla data di oggi;
+  - meglio di un programma notturno che aggiorna gli stati: niente codice in più e niente stati sbagliati fra un passaggio e l'altro;
+  - il dato salvato non viene toccato: se il referente sposta la scadenza in avanti, l'assegnazione torna `Assegnato` da sola;
+  - serve anche `stato = 'Assegnato'` nella condizione: un corso `Completato` o `Annullato` con scadenza passata non deve diventare `Scaduto`.
+- **Test fatto**: 4 assegnazioni di prova con scadenza futura, scadenza passata, completata e annullata. Solo quella "Assegnato" con scadenza passata risulta `Scaduto`.
+
 ---
 
 ## BACKEND
