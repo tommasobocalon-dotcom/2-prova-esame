@@ -51,6 +51,12 @@ Indice:
 - **Collegato con**: `.env.example` e `docker-compose.yml` (avvio e porte), `db/seed.sql` (credenziali e dati), `api/openapi.json` (Swagger), `SPIEGAZIONE.md` (dettagli).
 - **Perché**: la consegna chiede un README con istruzioni di avvio, URL dello strumento di test delle API e **credenziali degli utenti di test**. È la prima cosa che legge l'esaminatore: gli permette di avviare e provare tutto senza chiedere niente.
 
+### D5. Domande per l'orale — 09/12/2026
+- **File / righe**: `DOMANDE_ORALE.md` (tutto il file): 51 domande con risposta in 9 sezioni (architettura, autenticazione e ruoli, registrazione, corsi, assegnazioni, statistiche, database, frontend, trabocchetti). Le risposte sono nascoste in blocchi `<details>` apribili.
+- **Cosa**: per ogni domanda la risposta indica **file e righe** del codice, cosa fa, quale regola della traccia soddisfa e quale status HTTP risponde.
+- **Collegato con**: tutto il codice del backend e del frontend; questo diario (`SPIEGAZIONE.md`) per i dettagli. I numeri di riga valgono per il commit `b7cb1f6`.
+- **Perché**: l'orale vale il 25% del voto (griglia: "Individuazione del codice" e "Comprensione del codice", peso 2 ciascuna). Allenarsi a trovare e spiegare il codice è il modo più efficace per prendere quei punti.
+
 ---
 
 ## DOCKER
