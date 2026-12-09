@@ -47,7 +47,7 @@
     </div>
 
     <form id="form-assegnazione" class="scheda">
-      <h2>Nuova assegnazione</h2>
+      <h2 id="titolo-form">Nuova assegnazione</h2>
 
       <label for="dipendente">Dipendente</label>
       <select id="dipendente" name="dipendente" required>
@@ -66,6 +66,7 @@
       <input type="date" id="data-scadenza" name="dataScadenza" required>
 
       <button type="submit" id="bottone-assegna">Assegna</button>
+      <button type="button" id="bottone-annulla-modifica" class="secondario" hidden>Annulla modifica</button>
     </form>
   </main>
 

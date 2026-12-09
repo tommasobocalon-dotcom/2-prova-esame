@@ -22,7 +22,7 @@ async function caricaCategorie() {
 
 // Scarica i corsi con i filtri scelti e li mostra in tabella
 async function caricaCorsi() {
-  righe.innerHTML = '<tr><td colspan="6">Caricamento...</td></tr>';
+  righe.innerHTML = '<tr><td colspan="7">Caricamento...</td></tr>';
 
   const parametri = new URLSearchParams();
   if (filtroCategoria.value) parametri.set("categoria_id", filtroCategoria.value);
@@ -39,7 +39,7 @@ async function caricaCorsi() {
 
   righe.innerHTML = "";
   if (corsi.length === 0) {
-    righe.innerHTML = '<tr><td colspan="6">Nessun corso trovato</td></tr>';
+    righe.innerHTML = '<tr><td colspan="7">Nessun corso trovato</td></tr>';
     return;
   }
 
@@ -47,8 +47,9 @@ async function caricaCorsi() {
     const riga = righe.insertRow();
     // textContent: i testi scritti dagli utenti vengono mostrati come testo, mai eseguiti
     riga.insertCell().textContent = corso.titolo;
+    riga.insertCell().textContent = corso.descrizione || "—";
     riga.insertCell().textContent = corso.categoria;
-    riga.insertCell().textContent = Number(corso.durata_ore);
+    riga.insertCell().textContent = Number(corso.durata_ore).toLocaleString("it-IT"); // 1.5 → 1,5
     riga.insertCell().textContent = corso.obbligatorio ? "Sì" : "No";
     riga.insertCell().textContent = corso.attivo ? "Attivo" : "Non attivo";
 

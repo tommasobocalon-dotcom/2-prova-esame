@@ -1,9 +1,11 @@
-// Gestione assegnazioni (solo referente): elenco con filtri, nuova assegnazione, cambio scadenza, annullamento.
+// Gestione assegnazioni (solo referente): elenco con filtri, nuova assegnazione, modifica, annullamento.
 
 const utente = proteggiPagina("REFERENTE");
 
 const form = document.getElementById("form-assegnazione");
+const titoloForm = document.getElementById("titolo-form");
 const bottoneAssegna = document.getElementById("bottone-assegna");
+const bottoneAnnullaModifica = document.getElementById("bottone-annulla-modifica");
 const righe = document.getElementById("righe");
 const filtri = {
   stato: document.getElementById("filtro-stato"),
@@ -11,6 +13,8 @@ const filtri = {
   corso_id: document.getElementById("filtro-corso"),
   dipendente_id: document.getElementById("filtro-dipendente"),
 };
+
+let idInModifica = null; // null = nuova assegnazione, altrimenti id dell'assegnazione che sto modificando
 
 const oggi = () => new Date().toISOString().slice(0, 10); // data di oggi nel formato AAAA-MM-GG
 
@@ -35,6 +39,10 @@ async function caricaMenu() {
     filtri.dipendente_id.add(new Option(nome, dipendente.id));
     form.dipendente.add(new Option(nome, dipendente.id));
   }
+
+  // arrivando dalla pagina Dipendenti (assegnazioni.html?dipendente_id=3) il filtro è già impostato
+  const dipendenteDaIndirizzo = new URLSearchParams(location.search).get("dipendente_id");
+  if (dipendenteDaIndirizzo) filtri.dipendente_id.value = dipendenteDaIndirizzo;
 }
 
 // Scarica le assegnazioni con i filtri scelti e le mostra in tabella
@@ -72,28 +80,39 @@ async function caricaAssegnazioni() {
     riga.insertCell().textContent = formattaData(a.data_completamento);
 
     const azioni = riga.insertCell();
-    // si possono modificare solo le assegnazioni non completate e non annullate
+    // si possono modificare o annullare solo le assegnazioni non completate e non annullate
     if (a.stato === "Assegnato" || a.stato === "Scaduto") {
-      azioni.append(creaBottone("Scadenza", "", () => cambiaScadenza(a)));
+      azioni.append(creaBottone("Modifica", "", () => modifica(a)));
       azioni.append(creaBottone("Annulla", "pericolo", () => annulla(a)));
     }
   }
 }
 
-async function cambiaScadenza(a) {
-  const nuova = prompt(`Nuova scadenza per "${a.titolo}" (formato AAAA-MM-GG)`, a.data_scadenza);
-  if (!nuova) return; // annullato dall'utente
-
-  try {
-    await api(`/assegnazioni/${a.id}/scadenza`, {
-      method: "PATCH",
-      body: JSON.stringify({ data_scadenza: nuova.trim() }),
-    });
-    mostraMessaggio("Scadenza aggiornata");
-    caricaAssegnazioni();
-  } catch (errore) {
-    mostraMessaggio(errore.message, "errore");
+// Porta i dati dell'assegnazione nel form per modificarla
+function modifica(a) {
+  idInModifica = a.id;
+  titoloForm.textContent = `Modifica assegnazione: ${a.titolo} a ${a.dipendente}`;
+  // se nel frattempo il corso è stato disattivato non è nel menu: lo aggiungo solo per questa modifica
+  if (![...form.corso.options].some((opzione) => opzione.value === String(a.corso_id))) {
+    form.corso.add(new Option(`${a.titolo} (non attivo)`, a.corso_id));
   }
+  form.dipendente.value = a.dipendente_id;
+  form.corso.value = a.corso_id;
+  form.dataAssegnazione.value = a.data_assegnazione;
+  form.dataScadenza.value = a.data_scadenza;
+  bottoneAssegna.textContent = "Salva modifiche";
+  bottoneAnnullaModifica.hidden = false;
+  form.scrollIntoView({ behavior: "smooth" });
+}
+
+// Svuota il form e torna in modalità "nuova assegnazione"
+function nuovaAssegnazione() {
+  idInModifica = null;
+  titoloForm.textContent = "Nuova assegnazione";
+  form.reset();
+  form.dataAssegnazione.value = oggi();
+  bottoneAssegna.textContent = "Assegna";
+  bottoneAnnullaModifica.hidden = true;
 }
 
 async function annulla(a) {
@@ -102,37 +121,43 @@ async function annulla(a) {
   try {
     await api(`/assegnazioni/${a.id}/annulla`, { method: "PATCH" });
     mostraMessaggio("Assegnazione annullata");
+    if (idInModifica === a.id) nuovaAssegnazione();
     caricaAssegnazioni();
   } catch (errore) {
     mostraMessaggio(errore.message, "errore");
   }
 }
 
+// Salvataggio: POST se è una nuova assegnazione, PUT se è una modifica
 form.addEventListener("submit", async (evento) => {
   evento.preventDefault();
 
+  const testoBottone = bottoneAssegna.textContent;
   bottoneAssegna.disabled = true;
   bottoneAssegna.textContent = "Salvataggio...";
 
+  const dati = JSON.stringify({
+    dipendente_id: Number(form.dipendente.value),
+    corso_id: Number(form.corso.value),
+    data_assegnazione: form.dataAssegnazione.value,
+    data_scadenza: form.dataScadenza.value,
+  });
+
   try {
-    await api("/assegnazioni", {
-      method: "POST",
-      body: JSON.stringify({
-        dipendente_id: Number(form.dipendente.value),
-        corso_id: Number(form.corso.value),
-        data_assegnazione: form.dataAssegnazione.value,
-        data_scadenza: form.dataScadenza.value,
-      }),
-    });
-    mostraMessaggio("Corso assegnato");
-    form.reset();
-    form.dataAssegnazione.value = oggi();
+    if (idInModifica) {
+      await api(`/assegnazioni/${idInModifica}`, { method: "PUT", body: dati });
+      mostraMessaggio("Assegnazione modificata");
+    } else {
+      await api("/assegnazioni", { method: "POST", body: dati });
+      mostraMessaggio("Corso assegnato");
+    }
+    nuovaAssegnazione();
     caricaAssegnazioni();
   } catch (errore) {
     mostraMessaggio(errore.message, "errore");
+    bottoneAssegna.textContent = testoBottone;
   } finally {
     bottoneAssegna.disabled = false;
-    bottoneAssegna.textContent = "Assegna";
   }
 });
 
@@ -141,6 +166,7 @@ if (utente) {
   for (const select of Object.values(filtri)) {
     select.addEventListener("change", caricaAssegnazioni);
   }
+  bottoneAnnullaModifica.addEventListener("click", nuovaAssegnazione);
 
   caricaMenu()
     .then(caricaAssegnazioni)

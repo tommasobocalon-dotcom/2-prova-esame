@@ -166,4 +166,20 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
+// Dettaglio di un corso
+router.get("/:id", async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT c.id, c.titolo, c.descrizione, c.categoria_id, cat.nome AS categoria,
+            c.durata_ore, c.obbligatorio, c.attivo
+     FROM corsi c
+     JOIN categorie cat ON cat.id = c.categoria_id
+     WHERE c.id = $1`,
+    [req.params.id],
+  );
+  if (!rows[0]) {
+    return res.status(404).json({ errore: "Corso non trovato" });
+  }
+  res.json(rows[0]);
+});
+
 module.exports = router;

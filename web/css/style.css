@@ -1,12 +1,13 @@
 :root {
-  --primario: #1f4e79;
-  --sfondo: #f4f6f9;
-  --testo: #1d2330;
-  --bordo: #d9dee7;
-  --successo: #1e7d45;
-  --errore: #b3261e;
-  --info: #1d63c4;
-  --neutro: #6b7280;
+  --primario: #2e5e4e;  /* verde bosco */
+  --accento: #c98a2c;   /* ocra */
+  --sfondo: #f5f2ea;    /* color carta */
+  --testo: #22261f;
+  --bordo: #d9d3c4;
+  --successo: #2f7d4f;
+  --errore: #b3412f;
+  --info: #2f5f8a;
+  --neutro: #7a7468;
 }
 
 * { box-sizing: border-box; }
@@ -25,8 +26,8 @@ body {
 }
 
 .messaggio { padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
-.messaggio.successo { background: #e6f4ea; color: var(--successo); }
-.messaggio.errore { background: #fdecea; color: var(--errore); }
+.messaggio.successo { background: #e5f1e8; color: var(--successo); }
+.messaggio.errore { background: #f8e6e1; color: var(--errore); }
 
 .login {
   max-width: 400px;
@@ -80,7 +81,7 @@ button:disabled {
 }
 
 .menu a { color: #fff; text-decoration: none; }
-.menu a.attivo { font-weight: 700; text-decoration: underline; }
+.menu a.attivo { font-weight: 700; text-decoration: underline; text-decoration-color: var(--accento); }
 .menu span { margin-left: auto; color: #fff; }
 .menu button { margin-top: 0; background: #fff; color: var(--primario); }
 
@@ -120,7 +121,7 @@ th, td {
   text-align: left;
 }
 
-th { background: #eef1f6; }
+th { background: #ece6d8; }
 
 td button { margin: 2px 4px 2px 0; padding: 4px 10px; }
 
@@ -133,10 +134,10 @@ td button { margin: 2px 4px 2px 0; padding: 4px 10px; }
   font-size: 0.85em;
   font-weight: 600;
 }
-.stato-Assegnato { background: #e3edfb; color: var(--info); }
-.stato-Completato { background: #e6f4ea; color: var(--successo); }
-.stato-Scaduto { background: #fdecea; color: var(--errore); }
-.stato-Annullato { background: #eceef1; color: var(--neutro); }
+.stato-Assegnato { background: #e2ebf3; color: var(--info); }
+.stato-Completato { background: #e5f1e8; color: var(--successo); }
+.stato-Scaduto { background: #f8e6e1; color: var(--errore); }
+.stato-Annullato { background: #ebe8e1; color: var(--neutro); }
 td:last-child { white-space: nowrap; } /* bottoni delle azioni sulla stessa riga */
 
 .riepilogo {
@@ -152,7 +153,7 @@ td:last-child { white-space: nowrap; } /* bottoni delle azioni sulla stessa riga
 }
 .riquadro strong { display: block; font-size: 2em; }
 
-tfoot td { font-weight: 700; background: #eef1f6; }
+tfoot td { font-weight: 700; background: #ece6d8; }
 
 .barra {
   display: inline-block;
@@ -165,6 +166,11 @@ tfoot td { font-weight: 700; background: #eef1f6; }
 .barra span {
   display: block;
   height: 100%;
-  background: var(--successo);
+  background: var(--accento);
   border-radius: 4px;
 }
+
+/* dettaglio del corso in "I miei corsi": etichetta a sinistra, valore a destra */
+.dati { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.dati dt { font-weight: 600; }
+.dati dd { margin: 0; }

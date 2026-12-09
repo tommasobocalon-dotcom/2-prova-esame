@@ -148,6 +148,16 @@
       }
     },
     "/api/corsi/{id}": {
+      "get": {
+        "tags": ["Corsi"],
+        "summary": "Dettaglio di un corso (solo referente)",
+        "parameters": [{ "$ref": "#/components/parameters/idCorso" }],
+        "responses": {
+          "200": { "description": "Corso con il nome della categoria" },
+          "403": { "description": "Solo il referente" },
+          "404": { "description": "Corso non trovato" }
+        }
+      },
       "put": {
         "tags": ["Corsi"],
         "summary": "Modifica un corso (solo referente)",
@@ -242,10 +252,20 @@
         }
       }
     },
-    "/api/assegnazioni/{id}/scadenza": {
-      "patch": {
+    "/api/assegnazioni/{id}": {
+      "get": {
         "tags": ["Assegnazioni"],
-        "summary": "Cambia la scadenza (solo referente)",
+        "summary": "Dettaglio di un'assegnazione: il dipendente vede solo le proprie",
+        "parameters": [{ "$ref": "#/components/parameters/idAssegnazione" }],
+        "responses": {
+          "200": { "description": "Assegnazione con dati di corso, categoria, dipendente e stato calcolato" },
+          "401": { "description": "Token mancante o non valido" },
+          "404": { "description": "Assegnazione non trovata o di un altro dipendente" }
+        }
+      },
+      "put": {
+        "tags": ["Assegnazioni"],
+        "summary": "Modifica corso, dipendente e date (solo referente, solo se non completata o annullata)",
         "parameters": [{ "$ref": "#/components/parameters/idAssegnazione" }],
         "requestBody": {
           "required": true,
@@ -253,15 +273,20 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["data_scadenza"],
-                "properties": { "data_scadenza": { "type": "string", "format": "date", "example": "2027-03-31" } }
+                "required": ["corso_id", "dipendente_id", "data_assegnazione", "data_scadenza"],
+                "properties": {
+                  "corso_id": { "type": "integer", "example": 4 },
+                  "dipendente_id": { "type": "integer", "example": 2 },
+                  "data_assegnazione": { "type": "string", "format": "date", "example": "2026-11-10" },
+                  "data_scadenza": { "type": "string", "format": "date", "example": "2027-02-28" }
+                }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Scadenza aggiornata" },
-          "400": { "description": "Data non valida o prima della data di assegnazione" },
+          "200": { "description": "Assegnazione modificata" },
+          "400": { "description": "Dati mancanti, date non valide, corso non attivo, dipendente inesistente" },
           "403": { "description": "Solo il referente" },
           "404": { "description": "Assegnazione non trovata" },
           "409": { "description": "Assegnazione già completata o annullata" }

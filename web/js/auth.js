@@ -11,6 +11,7 @@ const VOCI_MENU = {
     { testo: "Dashboard", link: "/dashboard.html" },
     { testo: "Corsi", link: "/corsi.html" },
     { testo: "Assegnazioni", link: "/assegnazioni.html" },
+    { testo: "Dipendenti", link: "/dipendenti.html" },
     { testo: "Statistiche", link: "/statistiche.html" },
   ],
 };

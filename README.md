@@ -49,13 +49,14 @@ Tutti gli utenti di prova hanno la password **`Password123!`**
 | Referente Academy | Alvise Marchi | `alvise.marchi@gmail.example` |
 | Dipendente | Mario Rossi | `mario.rossi@gmail.example` |
 | Dipendente | Luca Verdi | `luca.verdi@gmail.example` |
+| Dipendente | Sara Neri | `sara.neri@gmail.example` |
 
 Dalla pagina di login si può anche **registrare un nuovo utente** scegliendo il ruolo (ammesso dalla traccia per semplificare il test).
 
 ## Dati di prova
 
 - 5 categorie e 6 corsi, di cui uno **non attivo** ("Primo soccorso aziendale") e uno **senza assegnazioni** ("Norme ISO 9001", l'unico eliminabile)
-- 16 assegnazioni da luglio a dicembre 2026, su due dipendenti e quattro categorie, in tutti gli stati: `Assegnato`, `Completato`, `Scaduto`, `Annullato`
+- 22 assegnazioni da luglio a dicembre 2026, su tre dipendenti e quattro categorie, in tutti gli stati: `Assegnato`, `Completato`, `Scaduto`, `Annullato`; più dipendenti nello stesso mese e categoria, così le statistiche mostrano percentuali intermedie
 - "Scaduto" non è salvato: lo calcola la view `v_assegnazioni` (scadenza passata e corso non completato), quindi è sempre coerente con la data di oggi
 
 ## Come provare le API con Swagger
@@ -71,9 +72,10 @@ Dalla pagina di login si può anche **registrare un nuovo utente** scegliendo il
 |---|---|---|
 | Tutti | Login / Registrazione | Accesso con messaggio chiaro per credenziali errate; registrazione con scelta del ruolo |
 | Tutti | Dashboard | Riepilogo per stato (completati, da completare, scaduti) e prossime scadenze; menu diverso per ruolo |
-| Dipendente | I miei corsi | Solo le proprie assegnazioni; filtri per stato, categoria, scadenza; dettaglio del corso; "Segna completato" |
-| Referente | Corsi | Catalogo con filtri per categoria e attivo/non attivo; crea, modifica, disattiva, elimina |
-| Referente | Assegnazioni | Tutte le assegnazioni con filtri per stato, categoria, corso, dipendente; nuova assegnazione (solo corsi attivi), cambio scadenza, annullamento |
+| Dipendente | I miei corsi | Solo le proprie assegnazioni; filtri per stato, categoria, scadenza; dettaglio del corso; "Completa" |
+| Referente | Corsi | Catalogo (con descrizione) e filtri per categoria e attivo/non attivo; crea, modifica, disattiva, elimina |
+| Referente | Assegnazioni | Tutte le assegnazioni con filtri per stato, categoria, corso, dipendente; nuova assegnazione (solo corsi attivi), modifica, annullamento |
+| Referente | Dipendenti | Elenco dei dipendenti con assegnati, completati, da completare e scaduti; link alle loro assegnazioni |
 | Referente | Statistiche | Assegnati, completati e % di completamento per mese e categoria, con filtri per periodo, categoria, dipendente |
 
 ## Regole applicate nel backend

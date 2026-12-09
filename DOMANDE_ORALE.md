@@ -5,7 +5,7 @@ La griglia valuta due cose, ognuna da 0 a 10 e con peso 2:
 - **Comprensione del codice**: spiegare comportamento, controlli e responsabilità.
 
 Come usare questo file: leggi la domanda, **apri il codice e rispondi ad alta voce** indicando file e riga, poi apri la risposta per controllare.
-I numeri di riga valgono per il commit `b7cb1f6`: se modifichi un file, ricontrollali.
+I numeri di riga valgono per la versione finale del progetto: se modifichi un file, ricontrollali.
 
 Schema per rispondere bene:
 1. **Dove**: file e riga.
@@ -31,7 +31,7 @@ Frontend e backend comunicano **solo via API**, come chiede la traccia.
 **1.2 Segui il percorso di una richiesta, ad esempio `GET /api/corsi`.**
 <details><summary>Risposta</summary>
 
-1. `web/js/api.js` riga 7: `fetch` con l'header `Authorization: Bearer <token>` (riga 11).
+1. `web/js/api.js` riga 9: `fetch` con l'header `Authorization: Bearer <token>` (riga 13).
 2. `api/src/app.js` riga 21: `/api/corsi` passa a `routes/corsi.js`.
 3. `routes/corsi.js` riga 9: `autenticazione` (token valido? altrimenti 401) e `richiediRuolo("REFERENTE")` (altrimenti 403).
 4. `routes/corsi.js` riga 54: la route `GET /` costruisce la query con i filtri e interroga PostgreSQL tramite `pool` (`api/src/db.js`).
@@ -87,7 +87,7 @@ Come **hash bcrypt** (`utenti.js` riga 80, `bcrypt.hash(password, 10)`). L'hash 
 **2.3 Cos'è il token JWT e cosa contiene?**
 <details><summary>Risposta</summary>
 
-Una stringa firmata con `JWT_SECRET` che contiene `id` e `ruolo` dell'utente, valida 8 ore (`utenti.js` righe 29–34). Il frontend la salva in `localStorage` (`web/js/index.js` riga 30) e la manda a ogni richiesta nell'header `Authorization: Bearer ...` (`web/js/api.js` riga 11). Grazie alla firma nessuno può modificarla (ad esempio cambiare il ruolo in REFERENTE): la verifica fallirebbe.
+Una stringa firmata con `JWT_SECRET` che contiene `id` e `ruolo` dell'utente, valida 8 ore (`utenti.js` righe 29–34). Il frontend la salva in `localStorage` (`web/js/index.js` riga 30) e la manda a ogni richiesta nell'header `Authorization: Bearer ...` (`web/js/api.js` riga 13). Grazie alla firma nessuno può modificarla (ad esempio cambiare il ruolo in REFERENTE): la verifica fallirebbe.
 </details>
 
 **2.4 Dove controlli che l'utente sia autenticato?**
@@ -135,7 +135,7 @@ Solo `POST /api/utenti/login` (riga 11) e `POST /api/utenti/register` (riga 65) 
 **2.10 Il frontend nasconde i menu del referente al dipendente. Basta per la sicurezza?**
 <details><summary>Risposta</summary>
 
-No. `web/js/auth.js` (`VOCI_MENU` righe 5–16, `proteggiPagina` riga 28) decide solo cosa **mostrare**. Un dipendente potrebbe chiamare l'API direttamente (es. da Swagger o modificando `localStorage`), ma il backend risponde comunque **403** grazie a `richiediRuolo`, perché legge il ruolo dal **token firmato**, non da ciò che manda il browser. La traccia chiede che ogni regola sia applicata nel backend.
+No. `web/js/auth.js` (`VOCI_MENU` righe 5–17, `proteggiPagina` riga 29) decide solo cosa **mostrare**. Un dipendente potrebbe chiamare l'API direttamente (es. da Swagger o modificando `localStorage`), ma il backend risponde comunque **403** grazie a `richiediRuolo`, perché legge il ruolo dal **token firmato**, non da ciò che manda il browser. La traccia chiede che ogni regola sia applicata nel backend.
 </details>
 
 ---
@@ -223,14 +223,14 @@ Violazione di chiave esterna: `categoria_id` punta a una categoria che non esist
 **5.1 Dove impedisci a un dipendente di vedere le assegnazioni di un altro?**
 <details><summary>Risposta</summary>
 
-`api/src/routes/assegnazioni.js` righe 39–46: se `req.utente.ruolo === "DIPENDENTE"` si aggiunge **sempre** la condizione `a.dipendente_id = <id dal token>` e il parametro `dipendente_id` della richiesta viene ignorato. L'id arriva dal token firmato, quindi il dipendente non può cambiarlo. Prova: Mario che chiede `?dipendente_id=3` riceve comunque solo le sue 10 righe.
+`api/src/routes/assegnazioni.js` righe 50–57: se `req.utente.ruolo === "DIPENDENTE"` si aggiunge **sempre** la condizione `a.dipendente_id = <id dal token>` e il parametro `dipendente_id` della richiesta viene ignorato. L'id arriva dal token firmato, quindi il dipendente non può cambiarlo. Prova: Mario che chiede `?dipendente_id=3` riceve comunque solo le sue 10 righe.
 </details>
 
 **5.2 Dove impedisci di assegnare un corso non attivo?**
 <details><summary>Risposta</summary>
 
-- **API**: `api/src/routes/assegnazioni.js` righe 109–115: legge `attivo` del corso; se è `false` → **400** "Il corso non è attivo: non si può assegnare".
-- **Interfaccia**: `web/js/assegnazioni.js` riga 31: nel menu del form vengono aggiunti solo i corsi attivi.
+- **API**: `api/src/routes/assegnazioni.js` righe 119–125, dentro `controllaAssegnazione()` (usata da creazione e modifica): legge `attivo` del corso; se è `false` → **400** "Il corso non è attivo: non si può assegnare".
+- **Interfaccia**: `web/js/assegnazioni.js` riga 35: nel menu del form vengono aggiunti solo i corsi attivi.
 
 La traccia chiede entrambe ("né in UI né in API").
 </details>
@@ -238,14 +238,14 @@ La traccia chiede entrambe ("né in UI né in API").
 **5.3 Come controlli che la scadenza non sia prima della data di assegnazione?**
 <details><summary>Risposta</summary>
 
-- `assegnazioni.js` righe 104–106 (creazione): confronto tra testi `AAAA-MM-GG`, che equivale al confronto tra date → **400**;
-- `db/schema.sql` riga 38: `CHECK (data_scadenza >= data_assegnazione)`; nel cambio scadenza (righe 150–178) se il vincolo scatta PostgreSQL dà il codice `23514` → **400** (righe 169–172).
+- `assegnazioni.js` righe 114–116, in `controllaAssegnazione()` (creazione e modifica): confronto tra testi `AAAA-MM-GG`, che equivale al confronto tra date → **400**;
+- `db/schema.sql` riga 38: `CHECK (data_scadenza >= data_assegnazione)` come ultima difesa nel database.
 </details>
 
 **5.4 Come gestisci lo stato "Scaduto"?**
 <details><summary>Risposta</summary>
 
-Non viene mai salvato. La view `v_assegnazioni` (`db/schema.sql` righe 43–49) calcola `stato_effettivo`: se lo stato è `Assegnato` **e** la scadenza è prima di oggi (`CURRENT_DATE`) mostra `Scaduto`, altrimenti lo stato salvato. Tutte le letture usano la view (`assegnazioni.js` righe 75–87), quindi lo stato è sempre coerente con la data di oggi, senza programmi notturni. Se il referente sposta la scadenza in avanti, l'assegnazione torna "Assegnato" da sola.
+Non viene mai salvato. La view `v_assegnazioni` (`db/schema.sql` righe 43–49) calcola `stato_effettivo`: se lo stato è `Assegnato` **e** la scadenza è prima di oggi (`CURRENT_DATE`) mostra `Scaduto`, altrimenti lo stato salvato. Tutte le letture usano la view (`assegnazioni.js` righe 26–33, `SELECT_ASSEGNAZIONI`), quindi lo stato è sempre coerente con la data di oggi, senza programmi notturni. Se il referente sposta la scadenza in avanti, l'assegnazione torna "Assegnato" da sola.
 </details>
 
 **5.5 Quali stati sono ammessi e dove lo controlli?**
@@ -253,21 +253,21 @@ Non viene mai salvato. La view `v_assegnazioni` (`db/schema.sql` righe 43–49) 
 
 `Assegnato`, `Completato`, `Scaduto`, `Annullato`:
 - `db/schema.sql` riga 36: `CHECK (stato IN (...))`;
-- `api/src/routes/assegnazioni.js` riga 11: costante `STATI`; righe 48–53: filtro con uno stato diverso → **400**.
+- `api/src/routes/assegnazioni.js` riga 11: costante `STATI`; righe 59–64: filtro con uno stato diverso → **400**.
 </details>
 
 **5.6 Dove avviene l'annullamento e in quali casi è consentito?**
 <details><summary>Risposta</summary>
 
-`assegnazioni.js` righe 181–192, solo referente: `UPDATE ... SET stato = 'Annullato' WHERE id = $1 AND stato = 'Assegnato'`. Il controllo è dentro la query: un'assegnazione già completata o annullata non viene toccata. In quel caso `nonModificabile()` (righe 141–147) risponde **409**, oppure **404** se non esiste.
+`assegnazioni.js` righe 209–220, solo referente: `UPDATE ... SET stato = 'Annullato' WHERE id = $1 AND stato = 'Assegnato'`. Il controllo è dentro la query: un'assegnazione già completata o annullata non viene toccata. In quel caso `nonModificabile()` (righe 165–171) risponde **409**, oppure **404** se non esiste.
 </details>
 
 **5.7 Dove il dipendente completa un corso? Cosa succede se prova a completare quello di un altro?**
 <details><summary>Risposta</summary>
 
-`assegnazioni.js` righe 195–217, solo ruolo `DIPENDENTE`:
-- riga 196: la data di completamento la decide il server (oggi);
-- righe 200–205: `WHERE id = $2 AND dipendente_id = $3 AND stato = 'Assegnato'` con `$3` = id dal token;
+`assegnazioni.js` righe 223–245, solo ruolo `DIPENDENTE`:
+- riga 224: la data di completamento la decide il server (oggi);
+- righe 228–233: `WHERE id = $2 AND dipendente_id = $3 AND stato = 'Assegnato'` con `$3` = id dal token;
 - assegnazione di un altro → `nonModificabile(..., req.utente.id)` risponde **404** (non 403, per non rivelare che esiste);
 - già completata o annullata → **409**;
 - data di assegnazione futura → `CHECK` del DB (`schema.sql` riga 39), codice `23514` → **400**.
@@ -277,6 +277,20 @@ Non viene mai salvato. La view `v_assegnazioni` (`db/schema.sql` righe 43–49) 
 <details><summary>Risposta</summary>
 
 `api/src/db.js` riga 4. 1082 è il tipo `DATE` di PostgreSQL. Senza, `pg` trasforma le date in oggetti `Date` con ora e fuso orario (`"2026-12-31T00:00:00.000Z"`); così arrivano come semplice testo `"2026-12-31"`, facile da confrontare e mostrare.
+</details>
+
+
+**5.9 Dove si vede il dettaglio di un'assegnazione? Cosa succede se un dipendente chiede quella di un altro?**
+<details><summary>Risposta</summary>
+
+`api/src/routes/assegnazioni.js` righe 94–102, `GET /api/assegnazioni/:id`. Usa la stessa query dell'elenco (`SELECT_ASSEGNAZIONI`, righe 26–33). Riga 98: se chi chiama è un dipendente e l'assegnazione non è sua → **404**. Nel frontend la usa il bottone "Dettaglio" di "I miei corsi" (`web/js/miei-corsi.js` riga 65).
+</details>
+
+**5.10 Come si modifica un'assegnazione? Perché c'è una funzione `controllaAssegnazione`?**
+<details><summary>Risposta</summary>
+
+`assegnazioni.js` righe 174–206, `PUT /api/assegnazioni/:id`, solo referente: cambia corso, dipendente e date, solo se l'assegnazione non è completata o annullata (altrimenti 409, righe 177–180).
+`controllaAssegnazione()` (righe 106–132) contiene **tutti i controlli** comuni a creazione (POST) e modifica (PUT): così le regole sono scritte una volta sola e valgono uguali nei due casi. Nel frontend il form è lo stesso della nuova assegnazione: `idInModifica` decide se fare POST o PUT (`web/js/assegnazioni.js` righe 147–153).
 </details>
 
 ---
@@ -330,7 +344,7 @@ Con il testo libero "Sicurezza", "sicurezza" e "Sicureza" sarebbero tre categori
 **7.3 Cosa contiene il seed e perché?**
 <details><summary>Risposta</summary>
 
-`db/seed.sql`: un referente e due dipendenti (righe 19–22, password `Password123!` salvata come hash); 5 categorie; 6 corsi, uno non attivo e uno senza assegnazioni; 16 assegnazioni da luglio a dicembre in tutti gli stati. Serve a provare ogni regola: corso non attivo, eliminazione con 409, scaduti, filtri, statistiche per mese, dipendente che vede solo le sue.
+`db/seed.sql`: un referente e tre dipendenti (righe 19–23, password `Password123!` salvata come hash); 5 categorie; 6 corsi, uno non attivo e uno senza assegnazioni; 22 assegnazioni da luglio a dicembre in tutti gli stati, con più dipendenti nello stesso mese e categoria (percentuali intermedie nelle statistiche). Serve a provare ogni regola: corso non attivo, eliminazione con 409, scaduti, filtri, statistiche per mese, dipendente che vede solo le sue.
 </details>
 
 ---
@@ -340,13 +354,13 @@ Con il testo libero "Sicurezza", "sicurezza" e "Sicureza" sarebbero tre categori
 **8.1 Come fa il frontend a sapere chi è loggato e a proteggere le pagine?**
 <details><summary>Risposta</summary>
 
-Dopo il login `web/js/index.js` righe 30–31 salva `token` e `utente` in `localStorage`. Ogni pagina riservata chiama `proteggiPagina()` (`web/js/auth.js` riga 28): senza token → login; ruolo sbagliato → dashboard; altrimenti disegna il menu del ruolo.
+Dopo il login `web/js/index.js` righe 30–31 salva `token` e `utente` in `localStorage`. Ogni pagina riservata chiama `proteggiPagina()` (`web/js/auth.js` riga 29): senza token → login; ruolo sbagliato → dashboard; altrimenti disegna il menu del ruolo.
 </details>
 
 **8.2 Cosa succede quando il token scade mentre uso l'app?**
 <details><summary>Risposta</summary>
 
-Il backend risponde 401. `web/js/api.js` righe 17–22: se la risposta è 401 **e** c'era un token, cancella `localStorage` e torna al login. Al login il token non c'è, quindi lì il 401 resta il messaggio "Email o password non corretti".
+Il backend risponde 401. `web/js/api.js` righe 23–28: se la risposta è 401 **e** c'era un token, cancella `localStorage` e torna al login. Al login il token non c'è, quindi lì il 401 resta il messaggio "Email o password non corretti".
 </details>
 
 **8.3 Perché usi `textContent` invece di `innerHTML` per i dati?**
@@ -364,7 +378,7 @@ Un form normalmente ricarica la pagina inviando i dati. Noi invece mandiamo i da
 **8.5 Come gestisci caricamento, errore e conferma?**
 <details><summary>Risposta</summary>
 
-Caricamento: bottone disabilitato con testo "Salvataggio..." o riga "Caricamento..." in tabella. Errore: `mostraMessaggio(errore.message, "errore")` in rosso con il messaggio del backend (`web/js/auth.js` riga 67). Conferma: messaggio verde; `confirm()` prima di eliminare, annullare o completare.
+Caricamento: bottone disabilitato con testo "Salvataggio..." o riga "Caricamento..." in tabella. Errore: `mostraMessaggio(errore.message, "errore")` in rosso con il messaggio del backend (`web/js/auth.js` riga 68). Se il server è spento: "Server non raggiungibile" (`web/js/api.js` righe 17–20). Conferma: messaggio verde; `confirm()` prima di eliminare, annullare o completare.
 </details>
 
 **8.6 Dove sono le funzioni condivise del frontend?**
@@ -389,7 +403,7 @@ Vedrebbe il menu del referente, ma ogni API risponde **403**: il backend legge i
 **9.2 Cosa succede se il referente disattiva un corso che ha già assegnazioni in corso?**
 <details><summary>Risposta</summary>
 
-Le assegnazioni esistenti restano e il dipendente può ancora completarle: la regola vieta solo **nuove** assegnazioni (`assegnazioni.js` righe 109–115 controllano `attivo` solo nel POST).
+Le assegnazioni esistenti restano e il dipendente può ancora completarle: la regola vieta solo **nuove** assegnazioni. In modifica il referente può lasciare quel corso, ma non sceglierne un altro non attivo (`assegnazioni.js` riga 123: `!corso.attivo && corso_id !== corsoAttuale`).
 </details>
 
 **9.3 Un'assegnazione scaduta si può ancora completare? E annullare?**
@@ -401,7 +415,7 @@ Sì, entrambe: nel DB lo stato resta `Assegnato` (lo "Scaduto" è solo calcolato
 **9.4 Perché il completamento di un'assegnazione altrui dà 404 e non 403?**
 <details><summary>Risposta</summary>
 
-Per non rivelare che quell'assegnazione esiste. La traccia ammette 403 o 404. Lo decide `nonModificabile()` con il parametro `dipendenteId` (`assegnazioni.js` righe 141–147).
+Per non rivelare che quell'assegnazione esiste. La traccia ammette 403 o 404. Lo decide `nonModificabile()` con il parametro `dipendenteId` (`assegnazioni.js` righe 165–171); lo stesso vale per il dettaglio (riga 98).
 </details>
 
 **9.5 Perché le statistiche escludono le assegnazioni annullate?**

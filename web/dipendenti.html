@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dipendenti - Academy aziendale</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav id="menu" class="menu"></nav>
+
+  <main class="contenitore">
+    <h1>Dipendenti</h1>
+    <p>Situazione della formazione di ogni dipendente. "Da completare" comprende anche gli scaduti.</p>
+    <p id="messaggio" class="messaggio" hidden></p>
+
+    <div class="tabella">
+      <table>
+        <thead>
+          <tr>
+            <th>Cognome</th><th>Nome</th><th>Email</th><th>Assegnati</th>
+            <th>Completati</th><th>Da completare</th><th>Scaduti</th><th>Azioni</th>
+          </tr>
+        </thead>
+        <tbody id="righe"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/dipendenti.js"></script>
+</body>
+</html>
