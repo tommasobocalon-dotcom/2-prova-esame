@@ -8,3 +8,20 @@ CREATE TABLE utenti (
     ruolo     VARCHAR(20)  NOT NULL DEFAULT 'DIPENDENTE'
               CHECK (ruolo IN ('DIPENDENTE', 'REFERENTE'))
 );
+
+-- Categorie dei corsi: ogni categoria esiste una sola volta
+CREATE TABLE categorie (
+    id    SERIAL PRIMARY KEY,
+    nome  VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- Catalogo dei corsi Academy
+CREATE TABLE corsi (
+    id            SERIAL PRIMARY KEY,
+    titolo        VARCHAR(100) NOT NULL CHECK (trim(titolo) <> ''),  -- niente titoli vuoti o di soli spazi
+    descrizione   TEXT,                                               -- facoltativa
+    categoria_id  INT NOT NULL REFERENCES categorie(id),              -- chiave esterna verso categorie
+    durata_ore    NUMERIC(5,2) NOT NULL CHECK (durata_ore > 0),
+    obbligatorio  BOOLEAN NOT NULL DEFAULT FALSE,
+    attivo        BOOLEAN NOT NULL DEFAULT TRUE
+);

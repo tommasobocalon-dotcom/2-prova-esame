@@ -188,10 +188,10 @@ CREATE TABLE categorie (
 
 CREATE TABLE corsi (
   id            SERIAL PRIMARY KEY,
-  titolo        VARCHAR(200) NOT NULL CHECK (length(trim(titolo)) > 0),
+  titolo        VARCHAR(100) NOT NULL CHECK (trim(titolo) <> ''),
   descrizione   TEXT,
   categoria_id  INT NOT NULL REFERENCES categorie(id),
-  durata_ore    NUMERIC(5,1) NOT NULL CHECK (durata_ore > 0),
+  durata_ore    NUMERIC(5,2) NOT NULL CHECK (durata_ore > 0),
   obbligatorio  BOOLEAN NOT NULL DEFAULT false,
   attivo        BOOLEAN NOT NULL DEFAULT true
 );
