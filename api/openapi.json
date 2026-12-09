@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "description": "API per la gestione dei percorsi formativi interni."
   },
-  "servers": [{ "url": "http://localhost:3000" }],
+  "servers": [{ "url": "/", "description": "stesso indirizzo della pagina Swagger (locale o Render)" }],
   "components": {
     "securitySchemes": {
       "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }

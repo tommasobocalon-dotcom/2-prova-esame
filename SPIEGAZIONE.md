@@ -100,6 +100,25 @@ Docker esegue ogni parte dell'app (database, backend, frontend) in un **containe
 - **Collegato con**: `docker-compose.yml` riga 26; `api/package.json` e `api/package-lock.json`.
 - **Perché**: copiare prima solo `package*.json` permette a Docker di riusare le dipendenze già installate quando cambia solo il codice, quindi la ricostruzione è più veloce. `npm ci` installa le versioni esatte del lock file.
 
+### K5. Deploy su Render — 09/12/2026
+- **File / righe**:
+  - `render.yaml` (nuovo, nella cartella principale): **Blueprint** di Render, cioè la descrizione di cosa creare online.
+    - righe 5–9: database PostgreSQL `academy-db-tommaso-bocalon` (piano free);
+    - righe 13–31: servizio API `api-academy-tommaso-bocalon`: parte dalla cartella `api` (riga 17), installa con `npm ci` (riga 18), avvia con `npm start` (riga 19), controlla che risponda su `/api/health` (riga 20);
+      - righe 24–27: `DATABASE_URL` preso dal database creato sopra (`fromDatabase`);
+      - righe 28–29: `JWT_SECRET` **generato da Render** (`generateValue`): il segreto non è mai scritto nel codice né su GitHub;
+      - righe 30–31: `CORS_ORIGIN` = indirizzo del frontend online;
+    - righe 34–38: frontend `academy-tommaso-bocalon` come **sito statico**: pubblica la cartella `web/` così com'è (nessuna build).
+  - `web/js/api.js` righe 2–4: l'indirizzo dell'API dipende da dove gira la pagina: `localhost` → `http://localhost:3000/api`, altrimenti l'API su Render.
+  - `api/openapi.json` riga 8: `"servers": [{ "url": "/" }]` → Swagger chiama le API sullo **stesso indirizzo** da cui è aperto, quindi funziona sia in locale sia online (prima puntava sempre a `localhost:3000`).
+  - `README.md` sezione "Deploy su Render": indirizzi online e passi per ripetere il deploy.
+- **Collegato con**: `api/src/server.js` (usa `PORT`, che su Render è impostata da Render), `api/src/db.js` (`DATABASE_URL`), `api/src/auth.js` (`JWT_SECRET`), `api/src/app.js` riga 9 (`CORS_ORIGIN`); `db/schema.sql` e `db/seed.sql`, caricati a mano una volta nel database di Render.
+- **Perché**:
+  - la traccia assegna punteggio aggiuntivo al deployment, con **nome e cognome nell'URL** (`academy-tommaso-bocalon.onrender.com`);
+  - con il Blueprint tutta la configurazione è in un file del repository: si rifà il deploy uguale in pochi clic;
+  - su Render non c'è Docker Compose: i tre servizi del `docker-compose.yml` diventano tre risorse di Render (database, servizio Node, sito statico). Su Render gli script di `docker-entrypoint-initdb.d` non esistono, per questo schema e seed si caricano una volta con `psql`.
+- **Limiti del piano gratuito**: l'API si sospende dopo 15 minuti senza richieste (la prima risposta può impiegare circa un minuto); il database gratuito ha una scadenza fissata da Render.
+
 ---
 
 ## DATABASE
@@ -264,7 +283,7 @@ utenti ◄──────────── assegnazioni ──────�
   - righe 25–27: se l'utente non esiste **o** `bcrypt.compare` dice che la password non corrisponde all'hash → **401**;
   - righe 29–34: `jwt.sign({ id, ruolo }, JWT_SECRET, { expiresIn: '8h' })` → crea il token firmato, valido 8 ore;
   - righe 36–46: risponde con `token` e dati dell'utente (id, nome, cognome, email, ruolo), **mai** la password.
-- **Collegato con**: tabella `utenti` (DB1) e hash del seed (DB7); `JWT_SECRET` da `.env` tramite `docker-compose.yml` riga 32; il frontend (`web/js/api.js`) salverà il token e lo manderà nell'header `Authorization: Bearer ...`; la chiave `errore` è letta da `web/js/api.js` riga 30.
+- **Collegato con**: tabella `utenti` (DB1) e hash del seed (DB7); `JWT_SECRET` da `.env` tramite `docker-compose.yml` riga 32; il frontend (`web/js/api.js`) salverà il token e lo manderà nell'header `Authorization: Bearer ...`; la chiave `errore` è letta da `web/js/api.js` riga 32.
 - **Perché**:
   - `$1` è un segnaposto: il valore dell'email viene passato separato dalla query, così nessuno può inserire codice SQL (**SQL injection**);
   - stesso messaggio per email inesistente e password sbagliata: chi prova a indovinare non scopre quali email esistono;
@@ -287,7 +306,7 @@ utenti ◄──────────── assegnazioni ──────�
     - righe 49–52: cerca l'utente con l'id preso dal token (`req.utente.id`), senza la colonna `password`;
     - righe 54–57: se l'utente non esiste più (token valido ma utente cancellato) → **404**;
     - riga 59: restituisce id, nome, cognome, email, ruolo.
-- **Collegato con**: login (B5), che crea il token con `id` e `ruolo` (righe 29–34); `JWT_SECRET` da `.env`; `web/js/api.js` riga 13, che manda l'header `Authorization: Bearer ...`; in futuro tutte le route protette useranno `autenticazione`.
+- **Collegato con**: login (B5), che crea il token con `id` e `ruolo` (righe 29–34); `JWT_SECRET` da `.env`; `web/js/api.js` riga 15, che manda l'header `Authorization: Bearer ...`; in futuro tutte le route protette useranno `autenticazione`.
 - **Perché**:
   - la traccia vieta API pubbliche, tranne login e registrazione: ogni endpoint protetto passa prima da questo middleware;
   - un middleware unico evita di ripetere il controllo del token in ogni endpoint;
@@ -478,14 +497,14 @@ utenti ◄──────────── assegnazioni ──────�
 ## FRONTEND
 
 ### F1. Funzione `api()` per chiamare il backend — 09/12/2026
-- **File / righe**: `web/js/api.js` righe 1–33
+- **File / righe**: `web/js/api.js` righe 1–35
 - **Cosa**:
-  - riga 2: indirizzo del backend;
-  - riga 6: legge il token salvato dopo il login;
-  - riga 13: lo aggiunge come header `Authorization: Bearer ...`;
-  - righe 17–20: se `fetch` fallisce (server spento o rete assente) → messaggio "Server non raggiungibile" invece dell'errore tecnico in inglese (aggiunto in F11);
-  - righe 23–28: se la risposta è 401 **e** c'era un token (token scaduto o non valido) → cancella i dati e torna al login (aggiunto in F5);
-  - righe 29–31: se la risposta è un errore, lancia un `Error` con il messaggio del server.
+  - righe 2–4: indirizzo del backend: `localhost:3000` in locale, il servizio API di Render online (K5);
+  - riga 8: legge il token salvato dopo il login;
+  - riga 15: lo aggiunge come header `Authorization: Bearer ...`;
+  - righe 19–22: se `fetch` fallisce (server spento o rete assente) → messaggio "Server non raggiungibile" invece dell'errore tecnico in inglese (aggiunto in F11);
+  - righe 25–30: se la risposta è 401 **e** c'era un token (token scaduto o non valido) → cancella i dati e torna al login (aggiunto in F5);
+  - righe 31–33: se la risposta è un errore, lancia un `Error` con il messaggio del server.
 - **Collegato con**: tutte le pagine HTML (per ora `web/index.html` riga 15).
 - **Perché**: una sola funzione gestisce token ed errori per tutte le pagine, così ogni pagina non deve ripetere lo stesso codice.
 
@@ -516,7 +535,7 @@ utenti ◄──────────── assegnazioni ──────�
     - righe 34–38: **errore**: mostra in rosso il messaggio del backend (es. "Email o password non corretti");
     - righe 39–43: `finally` riabilita sempre il bottone.
   - `web/css/style.css` righe 32–72: stile di login (`.login`), riquadro (`.scheda`), etichette, campi (`input`, `select`), bottoni e bottone disabilitato. Le regole di `input`, `select` e `button` sono generiche: valgono anche per i form futuri.
-- **Collegato con**: `web/js/api.js` (riga 6 legge il token salvato qui; righe 29–31 trasformano gli errori del backend nel messaggio mostrato); backend `POST /api/utenti/login` (B5); colori da `:root` in `style.css` righe 1–10; dopo il login porta a `dashboard.html` (F5).
+- **Collegato con**: `web/js/api.js` (riga 8 legge il token salvato qui; righe 31–33 trasformano gli errori del backend nel messaggio mostrato); backend `POST /api/utenti/login` (B5); colori da `:root` in `style.css` righe 1–10; dopo il login porta a `dashboard.html` (F5).
 - **Perché**:
   - la traccia chiede un frontend **CSR** separato che comunica solo via API: la pagina non si ricarica, il login passa da `fetch`;
   - la traccia chiede un messaggio chiaro per credenziali errate e la gestione di caricamento ed errore;
@@ -555,7 +574,7 @@ utenti ◄──────────── assegnazioni ──────�
     - riga 42: `if (utente)` → se è `null` la pagina sta già cambiando, non si fa altro;
     - riga 43: saluto con il nome;
     - righe 45–48: descrizione diversa per ruolo con l'operatore ternario (`condizione ? A : B`, un if/else in una riga).
-  - `web/js/api.js` righe 23–28: se il backend risponde **401** e c'era un token, cancella `localStorage` e torna al login.
+  - `web/js/api.js` righe 25–30: se il backend risponde **401** e c'era un token, cancella `localStorage` e torna al login.
   - `web/css/style.css` righe 74–86: barra del menu (`display: flex` mette le voci in fila, `flex-wrap` le manda a capo su schermi piccoli, `margin-left: auto` spinge nome ed Esci a destra).
 - **Collegato con**: `web/js/auth.js` (`proteggiPagina`, `disegnaMenu`, `esci`); `web/js/index.js` riga 33 (dopo il login porta qui); `autenticazione` nel backend (B6), che dà 401 quando il token è scaduto.
 - **Perché**:
@@ -695,7 +714,7 @@ utenti ◄──────────── assegnazioni ──────�
   - `web/js/auth.js` riga 14: voce "Dipendenti" nel menu del referente.
   - `web/js/miei-corsi.js` righe 65–97: il dettaglio ora viene letto da `GET /api/assegnazioni/:id` e mostrato come elenco `<dl>` etichetta–valore; `web/miei-corsi.html` riga 19.
   - `web/corsi.html` riga 33 e `web/js/corsi.js` riga 50: colonna **Descrizione** nel catalogo; riga 52: durata in formato italiano (`1,5` invece di `1.5`) con `toLocaleString("it-IT")`.
-  - `web/js/api.js` righe 17–20: messaggio "Server non raggiungibile" se il backend è spento.
+  - `web/js/api.js` righe 19–22: messaggio "Server non raggiungibile" se il backend è spento.
   - `web/css/style.css`:
     - righe 1–11: **nuovi colori** (verde bosco `#2e5e4e`, sfondo color carta `#f5f2ea`, accento ocra `#c98a2c`); la struttura delle pagine è rimasta la stessa, cambiano solo i colori (anche le tinte di messaggi, intestazioni di tabella e stati);
     - riga 84: voce attiva del menu sottolineata in ocra; riga 169: barra delle statistiche in ocra;

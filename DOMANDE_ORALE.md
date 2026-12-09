@@ -31,7 +31,7 @@ Frontend e backend comunicano **solo via API**, come chiede la traccia.
 **1.2 Segui il percorso di una richiesta, ad esempio `GET /api/corsi`.**
 <details><summary>Risposta</summary>
 
-1. `web/js/api.js` riga 9: `fetch` con l'header `Authorization: Bearer <token>` (riga 13).
+1. `web/js/api.js` riga 11: `fetch` con l'header `Authorization: Bearer <token>` (riga 15).
 2. `api/src/app.js` riga 21: `/api/corsi` passa a `routes/corsi.js`.
 3. `routes/corsi.js` riga 9: `autenticazione` (token valido? altrimenti 401) e `richiediRuolo("REFERENTE")` (altrimenti 403).
 4. `routes/corsi.js` riga 54: la route `GET /` costruisce la query con i filtri e interroga PostgreSQL tramite `pool` (`api/src/db.js`).
@@ -87,7 +87,7 @@ Come **hash bcrypt** (`utenti.js` riga 80, `bcrypt.hash(password, 10)`). L'hash 
 **2.3 Cos'è il token JWT e cosa contiene?**
 <details><summary>Risposta</summary>
 
-Una stringa firmata con `JWT_SECRET` che contiene `id` e `ruolo` dell'utente, valida 8 ore (`utenti.js` righe 29–34). Il frontend la salva in `localStorage` (`web/js/index.js` riga 30) e la manda a ogni richiesta nell'header `Authorization: Bearer ...` (`web/js/api.js` riga 13). Grazie alla firma nessuno può modificarla (ad esempio cambiare il ruolo in REFERENTE): la verifica fallirebbe.
+Una stringa firmata con `JWT_SECRET` che contiene `id` e `ruolo` dell'utente, valida 8 ore (`utenti.js` righe 29–34). Il frontend la salva in `localStorage` (`web/js/index.js` riga 30) e la manda a ogni richiesta nell'header `Authorization: Bearer ...` (`web/js/api.js` riga 15). Grazie alla firma nessuno può modificarla (ad esempio cambiare il ruolo in REFERENTE): la verifica fallirebbe.
 </details>
 
 **2.4 Dove controlli che l'utente sia autenticato?**
@@ -360,7 +360,7 @@ Dopo il login `web/js/index.js` righe 30–31 salva `token` e `utente` in `local
 **8.2 Cosa succede quando il token scade mentre uso l'app?**
 <details><summary>Risposta</summary>
 
-Il backend risponde 401. `web/js/api.js` righe 23–28: se la risposta è 401 **e** c'era un token, cancella `localStorage` e torna al login. Al login il token non c'è, quindi lì il 401 resta il messaggio "Email o password non corretti".
+Il backend risponde 401. `web/js/api.js` righe 25–30: se la risposta è 401 **e** c'era un token, cancella `localStorage` e torna al login. Al login il token non c'è, quindi lì il 401 resta il messaggio "Email o password non corretti".
 </details>
 
 **8.3 Perché usi `textContent` invece di `innerHTML` per i dati?**
@@ -378,7 +378,7 @@ Un form normalmente ricarica la pagina inviando i dati. Noi invece mandiamo i da
 **8.5 Come gestisci caricamento, errore e conferma?**
 <details><summary>Risposta</summary>
 
-Caricamento: bottone disabilitato con testo "Salvataggio..." o riga "Caricamento..." in tabella. Errore: `mostraMessaggio(errore.message, "errore")` in rosso con il messaggio del backend (`web/js/auth.js` riga 68). Se il server è spento: "Server non raggiungibile" (`web/js/api.js` righe 17–20). Conferma: messaggio verde; `confirm()` prima di eliminare, annullare o completare.
+Caricamento: bottone disabilitato con testo "Salvataggio..." o riga "Caricamento..." in tabella. Errore: `mostraMessaggio(errore.message, "errore")` in rosso con il messaggio del backend (`web/js/auth.js` riga 68). Se il server è spento: "Server non raggiungibile" (`web/js/api.js` righe 19–22). Conferma: messaggio verde; `confirm()` prima di eliminare, annullare o completare.
 </details>
 
 **8.6 Dove sono le funzioni condivise del frontend?**

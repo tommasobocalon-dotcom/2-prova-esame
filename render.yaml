@@ -1,0 +1,38 @@
+# Deploy su Render (https://render.com) con un "Blueprint": crea in un colpo solo
+# database PostgreSQL, backend (API) e frontend (sito statico).
+# Nomi con nome e cognome, come chiede la traccia per l'URL del deploy.
+
+databases:
+  - name: academy-db-tommaso-bocalon
+    plan: free
+    databaseName: academy
+    user: academy
+
+services:
+  # Backend Node.js + Express: stessa app che in locale gira nel container "api"
+  - type: web
+    name: api-academy-tommaso-bocalon
+    runtime: node
+    plan: free
+    rootDir: api
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATABASE_URL          # collegamento interno al database creato sopra
+        fromDatabase:
+          name: academy-db-tommaso-bocalon
+          property: connectionString
+      - key: JWT_SECRET            # segreto generato da Render, mai scritto nel codice
+        generateValue: true
+      - key: CORS_ORIGIN           # solo il frontend può chiamare le API dal browser
+        value: https://academy-tommaso-bocalon.onrender.com
+
+  # Frontend: i file della cartella web/ serviti così come sono (nessuna build)
+  - type: web
+    name: academy-tommaso-bocalon
+    runtime: static
+    buildCommand: echo "sito statico, nessuna build"
+    staticPublishPath: ./web

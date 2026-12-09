@@ -106,3 +106,28 @@ db/seed.sql             dati di prova
 docker-compose.yml      servizi db, api, web, pgadmin
 SPIEGAZIONE.md          diario dettagliato del progetto (file, righe, motivi)
 ```
+
+## Deploy su Render
+
+L'applicazione è pubblicata su [Render](https://render.com) con il file `render.yaml` (Blueprint), che crea tre risorse:
+
+| Risorsa | Indirizzo |
+|---|---|
+| Frontend (sito statico, cartella `web/`) | https://academy-tommaso-bocalon.onrender.com |
+| API (Node.js, cartella `api/`) | https://api-academy-tommaso-bocalon.onrender.com/api |
+| Swagger | https://api-academy-tommaso-bocalon.onrender.com/api-docs |
+| Database | PostgreSQL di Render (piano free) |
+
+Note:
+- con il piano gratuito l'API si "addormenta" dopo 15 minuti senza richieste: **la prima chiamata può impiegare fino a un minuto**, poi è veloce;
+- il frontend sceglie da solo l'API giusta: `localhost:3000` in locale, quella di Render online (`web/js/api.js` righe 2–4);
+- le credenziali di test sono le stesse della tabella sopra.
+
+Passi per ripetere il deploy:
+1. Su Render: **New → Blueprint**, scegliere questo repository e confermare: vengono creati database, API e frontend.
+2. Caricare tabelle e dati di prova nel database. Dalla pagina del database su Render copiare l'**External Database URL**, poi dalla cartella del progetto:
+   ```bash
+   docker run --rm -i postgres:16-alpine psql "<External Database URL>" -v ON_ERROR_STOP=1 < db/schema.sql
+   docker run --rm -i postgres:16-alpine psql "<External Database URL>" -v ON_ERROR_STOP=1 < db/seed.sql
+   ```
+3. Aprire il frontend e fare il login.

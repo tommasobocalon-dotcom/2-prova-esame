@@ -1,5 +1,7 @@
-// Indirizzo del backend: da cambiare in caso di deployment
-const API_URL = 'http://localhost:3000/api';
+// Indirizzo del backend: in locale la porta 3000, online il servizio API su Render (vedi render.yaml)
+const API_URL = location.hostname === 'localhost'
+  ? 'http://localhost:3000/api'
+  : 'https://api-academy-tommaso-bocalon.onrender.com/api';
 
 // Chiama le API aggiungendo il token JWT; lancia un Error con il messaggio del server
 async function api(percorso, opzioni = {}) {
