@@ -9,9 +9,9 @@ const { autenticazione } = require("../auth");
 // Endpoint degli utenti: login, me, elenco, registrazione.
 // Montato in app.js su /api/utenti, quindi '/login' qui diventa '/api/utenti/login'.
 router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password } = req.body ?? {}; // ?? {}: in Express 5 req.body è undefined se la richiesta non ha un corpo JSON
 
-  if (!email || !password) {
+  if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
     return res.status(400).json({
       errore: "Inserisci sia email che password perché sono obbligatorie",
     });
@@ -63,7 +63,7 @@ const vuoto = (valore) => typeof valore !== "string" || valore.trim() === "";
 
 // Registrazione pubblica: per semplificare il test la traccia ammette la scelta del ruolo
 router.post("/register", async (req, res) => {
-  const { nome, cognome, email, password, ruolo } = req.body;
+  const { nome, cognome, email, password, ruolo } = req.body ?? {};
 
   if (vuoto(nome) || vuoto(cognome) || vuoto(email) || vuoto(password)) {
     return res

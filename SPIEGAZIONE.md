@@ -235,7 +235,8 @@ utenti ◄──────────── assegnazioni ──────�
   - righe 4–6: carica `bcryptjs` (confronto password), `jsonwebtoken` (creazione token) e `../db` (connessione al DB; `..` = sali da `routes/` a `src/`);
   - riga 11: `router.post('/login', async (req, res) => ...)` → endpoint `/api/utenti/login`;
   - riga 12: prende `email` e `password` dal JSON inviato dal browser (`req.body`);
-  - righe 14–18: se manca uno dei due → **400**;
+  - riga 12: `req.body ?? {}` → in Express 5 `req.body` è `undefined` se la richiesta non ha un corpo JSON; senza `?? {}` la riga andrebbe in errore (500);
+  - righe 14–18: se manca uno dei due, o non è testo (`typeof`, es. password numerica che farebbe fallire `bcrypt.compare`) → **400**;
   - righe 20–23: cerca l'utente con `SELECT * FROM utenti WHERE email = $1`;
   - righe 25–27: se l'utente non esiste **o** `bcrypt.compare` dice che la password non corrisponde all'hash → **401**;
   - righe 29–34: `jwt.sign({ id, ruolo }, JWT_SECRET, { expiresIn: '8h' })` → crea il token firmato, valido 8 ore;
@@ -314,6 +315,7 @@ utenti ◄──────────── assegnazioni ──────�
 - **File / righe**: `api/src/routes/utenti.js`
   - riga 62: `vuoto(valore)` → piccola funzione riusata 4 volte: vero se il campo manca, non è testo (`typeof`) o contiene solo spazi (`trim()`);
   - riga 65: `router.post("/register", ...)` **senza** `autenticazione`: chi si registra non ha ancora un account;
+  - riga 66: `req.body ?? {}` → oggetto vuoto se la richiesta non ha corpo (Express 5), così si arriva al 400 invece di un 500;
   - righe 68–72: nome, cognome, email o password mancanti → **400**;
   - righe 74–78: ruolo diverso da `DIPENDENTE` / `REFERENTE` → **400**;
   - riga 80: `bcrypt.hash(password, 10)` → salva solo l'hash, mai la password in chiaro (10 = costo, lo stesso del seed);
@@ -353,6 +355,16 @@ utenti ◄──────────── assegnazioni ──────�
   - i controlli sul tipo (`typeof`, `Number.isInteger`) danno 400 invece di 500 anche con dati scritti male (es. durata `"2"` come testo da Swagger);
   - filtri con segnaposto `$1`, `$2`: i valori non entrano mai nel testo della query (niente SQL injection).
 - **Test fatto** (nel container): senza token 401; dipendente 403; elenco 6 corsi; filtri `attivo=false` (1 corso) e `categoria_id=1` (2 corsi); `categoria_id=abc` 400; crea 201; titolo vuoto, durata 0, durata testo, senza categoria, categoria 99, senza body → 400; modifica 200; modifica id 9999 → 404; id `abc` → 400; disattiva 200; disattiva da dipendente 403; elimina "Formazione antincendio" (ha assegnazioni) → 409; elimina corso nuovo 204, poi di nuovo → 404.
+
+### B11. Correzione: login e registrazione senza corpo o con tipi sbagliati — 09/12/2026
+- **File / righe**: `api/src/routes/utenti.js` riga 12 (login) e riga 66 (registrazione): `req.body ?? {}`; riga 14: controllo `typeof` su email e password del login.
+- **Cosa**: una richiesta senza JSON, o con la password come numero, ora riceve **400** con messaggio leggibile invece di **500**.
+- **Collegato con**: B5 (login), B9 (registrazione); gestore 500 di `app.js` righe 27–30, che ora non viene più raggiunto in questi casi.
+- **Perché**:
+  - in Express 5 `req.body` resta `undefined` quando non arriva un corpo JSON: `const { email } = undefined` va in errore;
+  - `bcrypt.compare` accetta solo testo: con un numero va in errore;
+  - la traccia chiede errori di validazione **400** con messaggio leggibile; l'esaminatore può provare l'API da Swagger o Postman anche con dati sbagliati.
+- **Test fatto** (nel container): login e registrazione senza corpo → 400; login con password numerica → 400; login senza password → 400; login corretto → 200; password sbagliata → 401.
 
 ---
 
