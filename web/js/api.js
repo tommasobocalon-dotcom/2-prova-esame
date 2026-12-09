@@ -14,6 +14,12 @@ async function api(percorso, opzioni = {}) {
   });
 
   const dati = risposta.status === 204 ? null : await risposta.json().catch(() => null);
+  if (risposta.status === 401 && token) {
+    // token scaduto o non valido: si torna al login.
+    // Al login non c'è ancora un token, quindi lì il 401 resta "credenziali errate".
+    localStorage.clear();
+    location.href = '/';
+  }
   if (!risposta.ok) {
     throw new Error(dati?.errore || `Errore ${risposta.status}`);
   }

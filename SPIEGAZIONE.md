@@ -240,7 +240,7 @@ utenti ◄──────────── assegnazioni ──────�
   - righe 25–27: se l'utente non esiste **o** `bcrypt.compare` dice che la password non corrisponde all'hash → **401**;
   - righe 29–34: `jwt.sign({ id, ruolo }, JWT_SECRET, { expiresIn: '8h' })` → crea il token firmato, valido 8 ore;
   - righe 36–46: risponde con `token` e dati dell'utente (id, nome, cognome, email, ruolo), **mai** la password.
-- **Collegato con**: tabella `utenti` (DB1) e hash del seed (DB7); `JWT_SECRET` da `.env` tramite `docker-compose.yml` riga 32; il frontend (`web/js/api.js`) salverà il token e lo manderà nell'header `Authorization: Bearer ...`; la chiave `errore` è letta da `web/js/api.js` riga 18.
+- **Collegato con**: tabella `utenti` (DB1) e hash del seed (DB7); `JWT_SECRET` da `.env` tramite `docker-compose.yml` riga 32; il frontend (`web/js/api.js`) salverà il token e lo manderà nell'header `Authorization: Bearer ...`; la chiave `errore` è letta da `web/js/api.js` riga 24.
 - **Perché**:
   - `$1` è un segnaposto: il valore dell'email viene passato separato dalla query, così nessuno può inserire codice SQL (**SQL injection**);
   - stesso messaggio per email inesistente e password sbagliata: chi prova a indovinare non scopre quali email esistono;
@@ -315,12 +315,13 @@ utenti ◄──────────── assegnazioni ──────�
 ## FRONTEND
 
 ### F1. Funzione `api()` per chiamare il backend — 09/12/2026
-- **File / righe**: `web/js/api.js` righe 1–21
+- **File / righe**: `web/js/api.js` righe 1–27
 - **Cosa**:
   - riga 2: indirizzo del backend;
   - riga 6: legge il token salvato dopo il login;
   - riga 11: lo aggiunge come header `Authorization: Bearer ...`;
-  - righe 16–19: se la risposta è un errore, lancia un `Error` con il messaggio del server.
+  - righe 17–22: se la risposta è 401 **e** c'era un token (token scaduto o non valido) → cancella i dati e torna al login (aggiunto in F5);
+  - righe 23–25: se la risposta è un errore, lancia un `Error` con il messaggio del server.
 - **Collegato con**: tutte le pagine HTML (per ora `web/index.html` riga 15).
 - **Perché**: una sola funzione gestisce token ed errori per tutte le pagine, così ogni pagina non deve ripetere lo stesso codice.
 
@@ -351,7 +352,7 @@ utenti ◄──────────── assegnazioni ──────�
     - righe 34–38: **errore**: mostra in rosso il messaggio del backend (es. "Email o password non corretti");
     - righe 39–43: `finally` riabilita sempre il bottone.
   - `web/css/style.css` righe 31–71: stile di login (`.login`), riquadro (`.scheda`), etichette, campi (`input`, `select`), bottoni e bottone disabilitato. Le regole di `input`, `select` e `button` sono generiche: valgono anche per i form futuri.
-- **Collegato con**: `web/js/api.js` (riga 6 legge il token salvato qui; righe 17–19 trasformano gli errori del backend nel messaggio mostrato); backend `POST /api/utenti/login` (B5); colori da `:root` in `style.css` righe 1–10; dopo il login porta a `dashboard.html` (prossimo passo).
+- **Collegato con**: `web/js/api.js` (riga 6 legge il token salvato qui; righe 23–25 trasformano gli errori del backend nel messaggio mostrato); backend `POST /api/utenti/login` (B5); colori da `:root` in `style.css` righe 1–10; dopo il login porta a `dashboard.html` (F5).
 - **Perché**:
   - la traccia chiede un frontend **CSR** separato che comunica solo via API: la pagina non si ricarica, il login passa da `fetch`;
   - la traccia chiede un messaggio chiaro per credenziali errate e la gestione di caricamento ed errore;
@@ -370,7 +371,7 @@ utenti ◄──────────── assegnazioni ──────�
     - righe 40–41: disegna il menu e restituisce l'utente;
     - restituisce `null` quando cambia pagina: cambiare `location.href` **non ferma** il JavaScript, così la pagina sa che non deve continuare;
   - righe 45–64: `disegnaMenu(utente)` → crea un link per ogni voce (`createElement` + `append`), evidenzia la pagina corrente (`location.pathname`), aggiunge nome e cognome e il bottone **Esci**.
-- **Collegato con**: `web/js/index.js` righe 30–31 (salva `token` e `utente` dopo il login); `<nav id="menu">` delle pagine riservate (prossimo passo: `dashboard.html`); valori dei ruoli dal CHECK della tabella `utenti` (DB1).
+- **Collegato con**: `web/js/index.js` righe 30–31 (salva `token` e `utente` dopo il login); `<nav id="menu">` delle pagine riservate (es. `dashboard.html`, F5); valori dei ruoli dal CHECK della tabella `utenti` (DB1).
 - **Perché**:
   - la traccia chiede: menu diversi per ruolo, utente non autenticato rediretto al login, mostrare solo le funzioni del ruolo corrente;
   - un solo file condiviso: ogni pagina chiama `proteggiPagina()` in una riga invece di ripetere i controlli;
@@ -378,3 +379,24 @@ utenti ◄──────────── assegnazioni ──────�
   - **per l'orale**: questa protezione è solo grafica. Se un dipendente forza una pagina del referente, le API rispondono comunque **403** grazie a `richiediRuolo` nel backend (B7). La sicurezza vera è nel backend.
 - **Errori corretti in revisione**: `proteggiPagina()` senza il parametro `ruoloAmmesso` (usato alla riga 36 → `ReferenceError`); `parse.JSON` invece di `JSON.parse` (→ `ReferenceError`); mancava la voce Statistiche nel menu del referente; maiuscola in "I miei corsi" e refusi nei commenti.
 - **Test fatto**: funzioni eseguite con oggetti del browser simulati: senza token → login; dipendente su pagina da referente → dashboard; menu dipendente = Dashboard, I miei corsi, nome, Esci; menu referente = Dashboard, Corsi, Assegnazioni, Statistiche, nome, Esci.
+
+### F5. Dashboard e ritorno al login con token scaduto — 09/12/2026
+- **File / righe**:
+  - `web/dashboard.html`
+    - riga 10: `<nav id="menu">` vuoto, lo riempie `disegnaMenu()` di `auth.js` (F4);
+    - righe 12–15: titolo (`saluto`) e descrizione, riempiti da `dashboard.js`;
+    - righe 17–19: script in ordine `api.js` → `auth.js` → `dashboard.js`: ognuno usa funzioni dei precedenti.
+  - `web/js/dashboard.js`
+    - riga 3: `proteggiPagina()` senza ruolo → la dashboard è per entrambi i ruoli; se non c'è login rimanda a `/`;
+    - riga 5: `if (utente)` → se è `null` la pagina sta già cambiando, non si fa altro;
+    - riga 6: saluto con il nome;
+    - righe 8–11: descrizione diversa per ruolo con l'operatore ternario (`condizione ? A : B`, un if/else in una riga).
+  - `web/js/api.js` righe 17–22: se il backend risponde **401** e c'era un token, cancella `localStorage` e torna al login.
+  - `web/css/style.css` righe 73–85: barra del menu (`display: flex` mette le voci in fila, `flex-wrap` le manda a capo su schermi piccoli, `margin-left: auto` spinge nome ed Esci a destra).
+- **Collegato con**: `web/js/auth.js` (`proteggiPagina`, `disegnaMenu`, `esci`); `web/js/index.js` riga 33 (dopo il login porta qui); `autenticazione` nel backend (B6), che dà 401 quando il token è scaduto.
+- **Perché**:
+  - la traccia chiede dashboard e menu diversi per ruolo (voce "Login e accesso per ruolo" della griglia);
+  - il token dura 8 ore: quando scade, senza il blocco 401 l'utente vedrebbe solo errori; così torna al login;
+  - `&& token`: al login non c'è ancora un token, quindi lì il 401 resta il messaggio "Email o password non corretti" e la pagina non si ricarica;
+  - più avanti nella dashboard del dipendente aggiungeremo il riepilogo dei corsi completati e da completare (voce della griglia).
+- **Test fatto** (in Chrome): login referente → menu Dashboard, Corsi, Assegnazioni, Statistiche, "Ciao, Alvise"; Esci → login con `localStorage` vuoto; login dipendente → menu Dashboard, I miei corsi, "Ciao, Mario"; token falso + chiamata API → 401 → ritorno al login; `/dashboard.html` senza login → rimanda a `/`.
