@@ -358,3 +358,23 @@ utenti ◄──────────── assegnazioni ──────�
   - il ruolo salvato in `localStorage` serve **solo** a decidere cosa mostrare: se qualcuno lo modifica dal browser non ottiene niente, perché il backend legge il ruolo dal token firmato (`richiediRuolo`, B7).
 - **Errori corretti in revisione**: in `index.html` l'attributo `autocomplete="user` era troncato (mancavano `name">`), il campo email rompeva il form; `style.css` era stato sostituito invece di aggiunto in fondo, quindi erano spariti colori, `body`, `.contenitore` e `.messaggio` (ripristinati, righe 1–29).
 - **Test fatto**: Nginx serve `index.html`, `js/index.js` e `css/style.css` (200). La dashboard ancora non esiste: dopo il login si vede un 404, normale fino al prossimo passo.
+
+### F4. `js/auth.js`: protezione delle pagine, menu per ruolo, logout — 09/12/2026
+- **File / righe**: `web/js/auth.js`
+  - righe 5–16: `VOCI_MENU` → per ogni ruolo la lista dei link del menu. Il dipendente ha Dashboard e I miei corsi; il referente ha Dashboard, Corsi, Assegnazioni, Statistiche. Le chiavi `DIPENDENTE` e `REFERENTE` sono uguali ai valori del ruolo nel DB, quindi `VOCI_MENU[utente.ruolo]` prende subito la lista giusta;
+  - righe 20–23: `esci()` → `localStorage.clear()` cancella token e utente e torna al login (è il logout);
+  - righe 28–42: `proteggiPagina(ruoloAmmesso)` → da chiamare all'inizio di ogni pagina riservata;
+    - riga 29: `JSON.parse` trasforma il testo salvato in `localStorage` di nuovo in oggetto;
+    - righe 31–34: senza token o senza utente → `esci()`, quindi al login;
+    - righe 36–39: ruolo diverso da quello ammesso → alla dashboard (es. dipendente che scrive a mano `/corsi.html`);
+    - righe 40–41: disegna il menu e restituisce l'utente;
+    - restituisce `null` quando cambia pagina: cambiare `location.href` **non ferma** il JavaScript, così la pagina sa che non deve continuare;
+  - righe 45–64: `disegnaMenu(utente)` → crea un link per ogni voce (`createElement` + `append`), evidenzia la pagina corrente (`location.pathname`), aggiunge nome e cognome e il bottone **Esci**.
+- **Collegato con**: `web/js/index.js` righe 30–31 (salva `token` e `utente` dopo il login); `<nav id="menu">` delle pagine riservate (prossimo passo: `dashboard.html`); valori dei ruoli dal CHECK della tabella `utenti` (DB1).
+- **Perché**:
+  - la traccia chiede: menu diversi per ruolo, utente non autenticato rediretto al login, mostrare solo le funzioni del ruolo corrente;
+  - un solo file condiviso: ogni pagina chiama `proteggiPagina()` in una riga invece di ripetere i controlli;
+  - nome scritto con `textContent` e non `innerHTML`: se un nome contiene codice HTML viene mostrato come testo e non eseguito (protezione da **XSS**);
+  - **per l'orale**: questa protezione è solo grafica. Se un dipendente forza una pagina del referente, le API rispondono comunque **403** grazie a `richiediRuolo` nel backend (B7). La sicurezza vera è nel backend.
+- **Errori corretti in revisione**: `proteggiPagina()` senza il parametro `ruoloAmmesso` (usato alla riga 36 → `ReferenceError`); `parse.JSON` invece di `JSON.parse` (→ `ReferenceError`); mancava la voce Statistiche nel menu del referente; maiuscola in "I miei corsi" e refusi nei commenti.
+- **Test fatto**: funzioni eseguite con oggetti del browser simulati: senza token → login; dipendente su pagina da referente → dashboard; menu dipendente = Dashboard, I miei corsi, nome, Esci; menu referente = Dashboard, Corsi, Assegnazioni, Statistiche, nome, Esci.
