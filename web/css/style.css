@@ -83,3 +83,45 @@ button:disabled {
 .menu a.attivo { font-weight: 700; text-decoration: underline; }
 .menu span { margin-left: auto; color: #fff; }
 .menu button { margin-top: 0; background: #fff; color: var(--primario); }
+
+textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.spunta { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.spunta input { width: auto; }
+
+button.secondario { background: var(--neutro); }
+button.pericolo { background: var(--errore); }
+
+.filtri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 12px;
+}
+.filtri label { margin: 0; }
+
+.tabella { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+th, td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--bordo);
+  text-align: left;
+}
+
+th { background: #eef1f6; }
+
+td button { margin: 2px 4px 2px 0; padding: 4px 10px; }
+
+.tabella + .scheda { margin-top: 24px; }

@@ -9,6 +9,23 @@
   "components": {
     "securitySchemes": {
       "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "schemas": {
+      "Corso": {
+        "type": "object",
+        "required": ["titolo", "categoria_id", "durata_ore"],
+        "properties": {
+          "titolo": { "type": "string", "example": "Sicurezza informatica di base" },
+          "descrizione": { "type": "string", "nullable": true, "example": "Password, phishing e buone pratiche" },
+          "categoria_id": { "type": "integer", "example": 4 },
+          "durata_ore": { "type": "number", "example": 2.5 },
+          "obbligatorio": { "type": "boolean", "example": true },
+          "attivo": { "type": "boolean", "example": true }
+        }
+      }
+    },
+    "parameters": {
+      "idCorso": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" }, "example": 6 }
     }
   },
   "security": [{ "bearerAuth": [] }],
@@ -86,6 +103,86 @@
           "200": { "description": "Id, nome, cognome, email e ruolo dell'utente" },
           "401": { "description": "Token mancante, non valido o scaduto" },
           "404": { "description": "Utente non più presente nel database" }
+        }
+      }
+    },
+    "/api/categorie": {
+      "get": {
+        "tags": ["Categorie"],
+        "summary": "Elenco delle categorie (entrambi i ruoli)",
+        "responses": {
+          "200": { "description": "Lista di categorie con id e nome" },
+          "401": { "description": "Token mancante o non valido" }
+        }
+      }
+    },
+    "/api/corsi": {
+      "get": {
+        "tags": ["Corsi"],
+        "summary": "Elenco dei corsi con filtri (solo referente)",
+        "parameters": [
+          { "name": "categoria_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "attivo", "in": "query", "schema": { "type": "string", "enum": ["true", "false"] } }
+        ],
+        "responses": {
+          "200": { "description": "Lista dei corsi con il nome della categoria" },
+          "400": { "description": "Filtro categoria non valido" },
+          "401": { "description": "Token mancante o non valido" },
+          "403": { "description": "Solo il referente può gestire i corsi" }
+        }
+      },
+      "post": {
+        "tags": ["Corsi"],
+        "summary": "Crea un corso (solo referente)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Corso" } } }
+        },
+        "responses": {
+          "201": { "description": "Corso creato" },
+          "400": { "description": "Titolo, categoria o durata non validi" },
+          "401": { "description": "Token mancante o non valido" },
+          "403": { "description": "Solo il referente può gestire i corsi" }
+        }
+      }
+    },
+    "/api/corsi/{id}": {
+      "put": {
+        "tags": ["Corsi"],
+        "summary": "Modifica un corso (solo referente)",
+        "parameters": [{ "$ref": "#/components/parameters/idCorso" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Corso" } } }
+        },
+        "responses": {
+          "200": { "description": "Corso modificato" },
+          "400": { "description": "Dati non validi" },
+          "403": { "description": "Solo il referente può gestire i corsi" },
+          "404": { "description": "Corso non trovato" }
+        }
+      },
+      "delete": {
+        "tags": ["Corsi"],
+        "summary": "Elimina un corso senza assegnazioni (solo referente)",
+        "parameters": [{ "$ref": "#/components/parameters/idCorso" }],
+        "responses": {
+          "204": { "description": "Corso eliminato" },
+          "403": { "description": "Solo il referente può gestire i corsi" },
+          "404": { "description": "Corso non trovato" },
+          "409": { "description": "Il corso ha assegnazioni collegate: si può solo disattivare" }
+        }
+      }
+    },
+    "/api/corsi/{id}/disattiva": {
+      "patch": {
+        "tags": ["Corsi"],
+        "summary": "Disattiva un corso (solo referente)",
+        "parameters": [{ "$ref": "#/components/parameters/idCorso" }],
+        "responses": {
+          "200": { "description": "Corso disattivato" },
+          "403": { "description": "Solo il referente può gestire i corsi" },
+          "404": { "description": "Corso non trovato" }
         }
       }
     }

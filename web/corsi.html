@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Corsi - Academy aziendale</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav id="menu" class="menu"></nav>
+
+  <main class="contenitore">
+    <h1>Catalogo corsi</h1>
+    <p id="messaggio" class="messaggio" hidden></p>
+
+    <div class="filtri">
+      <label>Categoria
+        <select id="filtro-categoria"><option value="">Tutte</option></select>
+      </label>
+      <label>Stato
+        <select id="filtro-attivo">
+          <option value="">Tutti</option>
+          <option value="true">Attivi</option>
+          <option value="false">Non attivi</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="tabella">
+      <table>
+        <thead>
+          <tr>
+            <th>Titolo</th><th>Categoria</th><th>Durata (ore)</th><th>Obbligatorio</th><th>Stato</th><th>Azioni</th>
+          </tr>
+        </thead>
+        <tbody id="righe"></tbody>
+      </table>
+    </div>
+
+    <form id="form-corso" class="scheda">
+      <h2 id="titolo-form">Nuovo corso</h2>
+
+      <label for="titolo">Titolo</label>
+      <input type="text" id="titolo" name="titolo" maxlength="100" required>
+
+      <label for="descrizione">Descrizione</label>
+      <textarea id="descrizione" name="descrizione" rows="3"></textarea>
+
+      <label for="categoria">Categoria</label>
+      <select id="categoria" name="categoria" required></select>
+
+      <label for="durata">Durata (ore)</label>
+      <input type="number" id="durata" name="durata" min="0.5" max="999" step="0.5" required>
+
+      <label class="spunta"><input type="checkbox" id="obbligatorio" name="obbligatorio"> Obbligatorio</label>
+      <label class="spunta"><input type="checkbox" id="attivo" name="attivo" checked> Attivo</label>
+
+      <button type="submit" id="bottone-salva">Salva</button>
+      <button type="button" id="bottone-annulla" class="secondario">Annulla</button>
+    </form>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/corsi.js"></script>
+</body>
+</html>

@@ -208,9 +208,9 @@ utenti ◄──────────── assegnazioni ──────�
   - riga 10: lettura del JSON nel corpo delle richieste;
   - riga 12: Swagger UI su `/api-docs`;
   - righe 14–17: `/api/health`, verifica che API e database rispondano;
-  - riga 19: collega il router degli utenti (vedi B4);
-  - righe 21–23: risposta 404 in JSON per le API inesistenti;
-  - righe 25–28: gestione degli errori imprevisti (500), senza mostrare dettagli interni.
+  - righe 19–21: collegano i router di utenti (B4), categorie e corsi (B10);
+  - righe 23–25: risposta 404 in JSON per le API inesistenti;
+  - righe 27–30: gestione degli errori imprevisti (500), senza mostrare dettagli interni.
 - **Collegato con**: `api/openapi.json` (Swagger), `api/src/db.js`, `CORS_ORIGIN` da `.env`.
 - **Perché**: frontend e backend sono su porte diverse (8080 e 3000), quindi senza CORS il browser blocca le chiamate. Swagger è lo strumento di test delle API richiesto dalla traccia.
 
@@ -228,7 +228,7 @@ utenti ◄──────────── assegnazioni ──────�
 - **Collegato con**: `app.js` (montaggio), in futuro tutte le route useranno `auth.js`.
 - **Perché**:
   - un file per risorsa: tutto ciò che riguarda gli utenti si trova in `routes/utenti.js`;
-  - la riga 19 deve stare **prima** del 404 (righe 21–23): `app.use('/api', ...)` cattura tutto ciò che inizia con `/api`, ed Express controlla le righe dall'alto in basso. Se il router fosse sotto, non verrebbe mai raggiunto.
+  - le righe 19–21 devono stare **prima** del 404 (righe 23–25): `app.use('/api', ...)` cattura tutto ciò che inizia con `/api`, ed Express controlla le righe dall'alto in basso. Se il router fosse sotto, non verrebbe mai raggiunto.
 
 ### B5. Login `POST /api/utenti/login` — 09/12/2026
 - **File / righe**: `api/src/routes/utenti.js`
@@ -294,13 +294,13 @@ utenti ◄──────────── assegnazioni ──────�
 
 ### B8. Swagger: login e `/me` in `openapi.json` — 09/12/2026
 - **File / righe**: `api/openapi.json`
-  - riga 14: `"security": [{ "bearerAuth": [] }]` (già presente) → di default **tutti** gli endpoint chiedono il token;
-  - righe 24–50: `POST /api/utenti/login`;
-    - riga 26 `"tags": ["Utenti"]` → in Swagger raggruppa gli endpoint degli utenti;
-    - riga 28 `"security": []` → toglie l'obbligo del token solo per il login (il token si ottiene proprio facendo il login);
-    - righe 29–43 `requestBody` → JSON con `email` e `password` obbligatori; gli `example` precompilano le credenziali del referente del seed;
-    - righe 44–48 → risposte 200, 400, 401;
-  - righe 81–91: `GET /api/utenti/me` (spostato in basso da B9, che ha aggiunto la registrazione alle righe 51–80); non ha `"security"`, quindi eredita il token obbligatorio della riga 14; risposte 200, 401, 404.
+  - riga 31: `"security": [{ "bearerAuth": [] }]` (già presente) → di default **tutti** gli endpoint chiedono il token;
+  - righe 41–67: `POST /api/utenti/login`;
+    - riga 43 `"tags": ["Utenti"]` → in Swagger raggruppa gli endpoint degli utenti;
+    - riga 45 `"security": []` → toglie l'obbligo del token solo per il login (il token si ottiene proprio facendo il login);
+    - righe 46–60 `requestBody` → JSON con `email` e `password` obbligatori; gli `example` precompilano le credenziali del referente del seed;
+    - righe 61–65 → risposte 200, 400, 401;
+  - righe 98–108: `GET /api/utenti/me` (spostato in basso da B9, che ha aggiunto la registrazione alle righe 68–97); non ha `"security"`, quindi eredita il token obbligatorio della riga 31; risposte 200, 401, 404.
 - **Collegato con**: `api/src/app.js` righe 4 e 12 (legge il file e lo mostra su `/api-docs`); gli status documentati sono gli stessi di `api/src/routes/utenti.js` (login: righe 15, 26, 36; `/me`: righe 56, 59) e di `api/src/auth.js` (401, righe 14–16 e 23–25); credenziali di esempio da `db/seed.sql` riga 20.
 - **Perché**:
   - la traccia chiede uno strumento di test delle API (Swagger/OpenAPI preferito);
@@ -320,8 +320,8 @@ utenti ◄──────────── assegnazioni ──────�
   - righe 83–88: `INSERT ... RETURNING` con segnaposto `$1...$5`: inserisce e restituisce i dati creati **senza password**;
   - riga 89: **201** = risorsa creata;
   - righe 90–96: se PostgreSQL risponde con il codice `23505` (violazione di `UNIQUE`) l'email esiste già → **409**; ogni altro errore va al gestore 500 di `app.js`.
-  - `api/openapi.json` righe 51–80: endpoint in Swagger, pubblico (`"security": []`), con `"enum"` sul ruolo (menu a tendina con i soli due valori).
-- **Collegato con**: tabella `utenti` (DB1: `email UNIQUE`, `CHECK` sul ruolo); login (B5), che con `bcrypt.compare` confronta la password con l'hash creato qui; pagina `registrazione.html` (F6); gestore errori di `app.js` righe 25–28.
+  - `api/openapi.json` righe 68–97: endpoint in Swagger, pubblico (`"security": []`), con `"enum"` sul ruolo (menu a tendina con i soli due valori).
+- **Collegato con**: tabella `utenti` (DB1: `email UNIQUE`, `CHECK` sul ruolo); login (B5), che con `bcrypt.compare` confronta la password con l'hash creato qui; pagina `registrazione.html` (F6); gestore errori di `app.js` righe 27–30.
 - **Perché**:
   - voce "Registrazione utente" della griglia: la scelta del ruolo è ammessa per semplificare il test;
   - la traccia ammette come API pubbliche solo login e registrazione;
@@ -329,6 +329,30 @@ utenti ◄──────────── assegnazioni ──────�
   - 409 usando il vincolo del DB invece di una `SELECT` prima dell'insert: se due persone si registrano nello stesso istante con la stessa email, il DB le blocca comunque;
   - `typeof` nel controllo: senza, un nome numerico farebbe fallire `.trim()` con un 500 invece di un 400.
 - **Test fatto** (nel container): dati validi → 201 senza password; stessa email → 409; ruolo `ADMIN` → 400; nome di soli spazi → 400; nome numerico → 400; login con il nuovo utente → 200; nel DB la password inizia con `$2b$10$` (hash bcrypt). Utenti di prova cancellati dopo il test.
+
+### B10. Catalogo corsi e categorie (API) — 09/12/2026
+- **File / righe**:
+  - `api/src/routes/categorie.js` righe 9–12: `GET /api/categorie` → elenco delle categorie per menu a tendina e filtri; basta essere autenticati (serve a entrambi i ruoli).
+  - `api/src/routes/corsi.js`:
+    - riga 9: `router.use(autenticazione, richiediRuolo("REFERENTE"))` → **una riga** protegge tutte le route del file: senza token 401, dipendente 403;
+    - righe 12–17: `router.param("id", ...)` → prima di ogni route con `:id` controlla che sia un numero intero positivo, altrimenti **400** (senza, `/api/corsi/abc` farebbe un errore 500 nel DB);
+    - righe 20–42: `validaCorso()` → restituisce il messaggio di errore o `null`: titolo obbligatorio (massimo 100 caratteri, come la colonna), categoria obbligatoria (numero intero), durata numero > 0 e ≤ 999 (la colonna `NUMERIC(5,2)` arriva a 999,99), obbligatorio/attivo vero o falso;
+    - righe 45–51: `leggiCorso()` → mette i valori predefiniti ai campi facoltativi (descrizione vuota, non obbligatorio, attivo) e trasforma una descrizione di soli spazi in `null`;
+    - righe 54–83: `GET /api/corsi` con filtri facoltativi `categoria_id` e `attivo`. Le condizioni `WHERE` si aggiungono solo per i filtri presenti; il numero del segnaposto (`$1`, `$2`) è la posizione del valore nell'array `valori`. `JOIN categorie` aggiunge il nome della categoria;
+    - righe 86–108: `POST` → valida, `INSERT ... RETURNING *`, **201**; categoria inesistente (codice `23503`, chiave esterna) → **400**;
+    - righe 111–136: `PUT /:id` → stessa validazione, `UPDATE ... RETURNING *`; nessuna riga aggiornata → **404**;
+    - righe 139–148: `PATCH /:id/disattiva` → `attivo = FALSE`; il corso resta nel catalogo;
+    - righe 151–167: `DELETE /:id` → **204** se eliminato, **404** se non esiste; se il corso ha assegnazioni PostgreSQL blocca il `DELETE` con il codice `23503` e noi rispondiamo **409** con un messaggio che suggerisce di disattivarlo.
+  - `api/src/app.js` righe 20–21: montaggio di `/api/categorie` e `/api/corsi`.
+  - `api/openapi.json`: righe 13–25 schema `Corso` (riusato da POST e PUT con `$ref`), righe 27–29 parametro `idCorso`, righe 109–188 endpoint di categorie e corsi.
+- **Collegato con**: tabelle `corsi` e `categorie` (DB2, DB3); chiave esterna `assegnazioni.corso_id` (DB4), che fa scattare il 409; middleware `autenticazione` e `richiediRuolo` (B6, B7); pagina `corsi.html` (F7).
+- **Perché**:
+  - voci della griglia "Gestione catalogo corsi" e "Disattivazione ed eliminazione corso";
+  - la traccia chiede: solo il referente gestisce i corsi; titolo e categoria obbligatori, durata > 0, errori 400 leggibili; corso con assegnazioni non eliminabile ma solo disattivabile;
+  - il 409 sfrutta il vincolo del DB: non serve contare le assegnazioni prima, ed è impossibile eliminare per errore un corso usato;
+  - i controlli sul tipo (`typeof`, `Number.isInteger`) danno 400 invece di 500 anche con dati scritti male (es. durata `"2"` come testo da Swagger);
+  - filtri con segnaposto `$1`, `$2`: i valori non entrano mai nel testo della query (niente SQL injection).
+- **Test fatto** (nel container): senza token 401; dipendente 403; elenco 6 corsi; filtri `attivo=false` (1 corso) e `categoria_id=1` (2 corsi); `categoria_id=abc` 400; crea 201; titolo vuoto, durata 0, durata testo, senza categoria, categoria 99, senza body → 400; modifica 200; modifica id 9999 → 404; id `abc` → 400; disattiva 200; disattiva da dipendente 403; elimina "Formazione antincendio" (ha assegnazioni) → 409; elimina corso nuovo 204, poi di nuovo → 404.
 
 ---
 
@@ -440,3 +464,30 @@ utenti ◄──────────── assegnazioni ──────�
 - **Collegato con**: backend `POST /api/utenti/register` (B9); `web/js/api.js` (chiamata ed errori); `web/index.html` (link di andata e ritorno).
 - **Perché**: voce "Registrazione utente" della griglia; la traccia chiede conferma ed errore visibili nelle azioni principali.
 - **Test fatto** (in Chrome): dal login il link porta alla registrazione; registrazione valida → messaggio verde e form svuotato; stessa email → messaggio rosso "Email già registrata".
+
+### F7. Pagina catalogo corsi — 09/12/2026
+- **File / righe**:
+  - `web/corsi.html`
+    - righe 16–27: filtri categoria e stato (Tutti / Attivi / Non attivi);
+    - righe 29–38: tabella dei corsi, le righe le crea `corsi.js` dentro `<tbody id="righe">`;
+    - righe 40–60: form unico per creare e modificare: titolo (`maxlength="100"`), descrizione, categoria, durata (`type="number"`, `min="0.5"`), caselle obbligatorio e attivo; bottoni Salva e Annulla.
+  - `web/js/corsi.js`
+    - riga 3: `proteggiPagina("REFERENTE")` → il dipendente viene rimandato alla dashboard;
+    - riga 12: `idInModifica` → `null` = nuovo corso, altrimenti l'id del corso in modifica: così lo stesso form fa POST o PUT;
+    - righe 15–21: `caricaCategorie()` riempie il filtro e il menu del form con `new Option(testo, valore)`;
+    - righe 24–62: `caricaCorsi()` → mostra "Caricamento...", costruisce l'indirizzo con i filtri (`URLSearchParams`), crea le righe con `insertRow`/`insertCell` e `textContent` (testo mai eseguito, niente XSS); il bottone Disattiva compare solo sui corsi attivi;
+    - righe 65–72: `creaBottone()` crea i bottoni della colonna Azioni;
+    - righe 75–85: `modifica()` copia i dati del corso nel form e lo porta in vista;
+    - righe 88–92: `nuovoCorso()` svuota il form;
+    - righe 94–102: `disattiva()` → `PATCH`, messaggio verde, ricarica la tabella;
+    - righe 104–116: `elimina()` → chiede conferma (`confirm`), poi `DELETE`; se il backend risponde 409 mostra in rosso "Il corso ha assegnazioni collegate...";
+    - righe 119–150: salvataggio con stato di caricamento ("Salvataggio..."), POST o PUT, messaggio di conferma o di errore;
+    - righe 152–160: collega filtri e bottone Annulla, poi carica categorie e corsi.
+  - `web/js/auth.js` righe 66–73: `mostraMessaggio(testo, tipo)` condivisa da tutte le pagine: paragrafo verde o rosso, portato in vista se è fuori schermo.
+  - `web/css/style.css` righe 87–127: textarea, caselle di spunta, bottoni grigio (`secondario`) e rosso (`pericolo`), filtri, tabella (con scorrimento orizzontale su schermi piccoli).
+- **Collegato con**: API `/api/categorie` e `/api/corsi` (B10); `proteggiPagina` e menu (F4); `api.js` (F1).
+- **Perché**:
+  - voci della griglia "Gestione catalogo corsi" e "Disattivazione ed eliminazione corso"; filtri richiesti dalla traccia: categoria e attivo/non attivo;
+  - la traccia chiede caricamento, errore e conferma nelle azioni principali e un messaggio chiaro per le operazioni non consentite (il 409);
+  - tabella e filtri in alto, form sotto: il catalogo si vede subito.
+- **Test fatto** (in Chrome, come referente): tabella con 6 corsi; filtro "Non attivi" → solo Primo soccorso; filtro Sicurezza → 2 corsi; creazione → "Corso creato"; Modifica → form compilato, salvataggio → riga aggiornata (obbligatorio Sì); Disattiva → messaggio verde; Elimina "Formazione antincendio" → messaggio rosso del 409; Elimina corso nuovo → eliminato. Corso di prova cancellato a fine test.

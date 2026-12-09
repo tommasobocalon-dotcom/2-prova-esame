@@ -62,3 +62,12 @@ function disegnaMenu(utente) {
 
   menu.append(nome, bottoneEsci);
 }
+
+// Mostra un messaggio verde (successo) o rosso (errore) nel paragrafo con id "messaggio"
+function mostraMessaggio(testo, tipo = "successo") {
+  const messaggio = document.getElementById("messaggio");
+  messaggio.textContent = testo;
+  messaggio.className = `messaggio ${tipo}`;
+  messaggio.hidden = false;
+  messaggio.scrollIntoView({ behavior: "smooth", block: "nearest" }); // lo porta in vista se è fuori schermo
+}
