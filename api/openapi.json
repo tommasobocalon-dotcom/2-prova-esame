@@ -20,6 +20,44 @@
         "security": [],
         "responses": { "200": { "description": "API e database attivi" } }
       }
+    },
+    "/api/utenti/login": {
+      "post": {
+        "tags": ["Utenti"],
+        "summary": "Login: restituisce il token JWT e i dati dell'utente",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "example": "alvise.marchi@gmail.example" },
+                  "password": { "type": "string", "example": "Password123!" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Login riuscito: token e dati dell'utente (senza password)" },
+          "400": { "description": "Email o password mancanti" },
+          "401": { "description": "Email o password non corretti" }
+        }
+      }
+    },
+    "/api/utenti/me": {
+      "get": {
+        "tags": ["Utenti"],
+        "summary": "Dati dell'utente loggato (preso dal token)",
+        "responses": {
+          "200": { "description": "Id, nome, cognome, email e ruolo dell'utente" },
+          "401": { "description": "Token mancante, non valido o scaduto" },
+          "404": { "description": "Utente non più presente nel database" }
+        }
+      }
     }
   }
 }

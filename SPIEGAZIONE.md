@@ -292,6 +292,24 @@ utenti ◄──────────── assegnazioni ──────�
 - **Errori corretti in revisione**: mancava l'`if` (tutti ricevevano 403); `next()` era fuori dalla funzione interna (mai eseguito); chiave `error` invece di `errore`; messaggio "consentita" invece di "non consentita".
 - **Test fatto**: middleware chiamato con utente `DIPENDENTE` → 403; con utente `REFERENTE` → `next()` eseguito. API ricostruita nel container e `/api/health` → 200.
 
+### B8. Swagger: login e `/me` in `openapi.json` — 09/12/2026
+- **File / righe**: `api/openapi.json`
+  - riga 14: `"security": [{ "bearerAuth": [] }]` (già presente) → di default **tutti** gli endpoint chiedono il token;
+  - righe 24–50: `POST /api/utenti/login`;
+    - riga 26 `"tags": ["Utenti"]` → in Swagger raggruppa gli endpoint degli utenti;
+    - riga 28 `"security": []` → toglie l'obbligo del token solo per il login (il token si ottiene proprio facendo il login);
+    - righe 29–43 `requestBody` → JSON con `email` e `password` obbligatori; gli `example` precompilano le credenziali del referente del seed;
+    - righe 44–48 → risposte 200, 400, 401;
+  - righe 51–61: `GET /api/utenti/me`; non ha `"security"`, quindi eredita il token obbligatorio della riga 14; risposte 200, 401, 404.
+- **Collegato con**: `api/src/app.js` righe 4 e 12 (legge il file e lo mostra su `/api-docs`); gli status documentati sono gli stessi di `api/src/routes/utenti.js` (login: righe 15, 26, 36; `/me`: righe 56, 59) e di `api/src/auth.js` (401, righe 14–16 e 23–25); credenziali di esempio da `db/seed.sql` riga 20.
+- **Perché**:
+  - la traccia chiede uno strumento di test delle API (Swagger/OpenAPI preferito);
+  - in Swagger il pulsante **Authorize** salva il token e lo manda a ogni richiesta: così si provano anche gli endpoint protetti;
+  - documentare anche gli errori (400, 401, 404) mostra che sono stati previsti;
+  - il file viene copiato nell'immagine Docker: dopo ogni modifica serve `docker compose up -d --build api`.
+- **Come provarlo**: http://localhost:3000/api-docs → login "Try it out" → "Execute" → copia il `token` → **Authorize** (incolla il token, senza scrivere "Bearer") → `/me` risponde 200; dopo "Logout" risponde 401.
+- **Test fatto**: JSON valido; API ricostruita; Swagger mostra `/api/health`, `/api/utenti/login`, `/api/utenti/me`.
+
 ---
 
 ## FRONTEND
