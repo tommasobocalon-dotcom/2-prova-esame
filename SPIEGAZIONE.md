@@ -208,8 +208,9 @@ utenti ◄──────────── assegnazioni ──────�
   - riga 10: lettura del JSON nel corpo delle richieste;
   - riga 12: Swagger UI su `/api-docs`;
   - righe 14–17: `/api/health`, verifica che API e database rispondano;
-  - righe 19–21: risposta 404 in JSON per le API inesistenti;
-  - righe 23–26: gestione degli errori imprevisti (500), senza mostrare dettagli interni.
+  - riga 19: collega il router degli utenti (vedi B4);
+  - righe 21–23: risposta 404 in JSON per le API inesistenti;
+  - righe 25–28: gestione degli errori imprevisti (500), senza mostrare dettagli interni.
 - **Collegato con**: `api/openapi.json` (Swagger), `api/src/db.js`, `CORS_ORIGIN` da `.env`.
 - **Perché**: frontend e backend sono su porte diverse (8080 e 3000), quindi senza CORS il browser blocca le chiamate. Swagger è lo strumento di test delle API richiesto dalla traccia.
 
@@ -218,6 +219,35 @@ utenti ◄──────────── assegnazioni ──────�
 - **Cosa**: crea un `Pool` di connessioni PostgreSQL con `DATABASE_URL`.
 - **Collegato con**: `docker-compose.yml` riga 31; usato da `app.js` e in futuro da tutte le route.
 - **Perché**: un pool riusa le connessioni invece di aprirne una nuova a ogni richiesta. Non usiamo un ORM: le query SQL scritte a mano sono più semplici da spiegare.
+
+### B4. Router degli utenti e file dei middleware — 09/12/2026
+- **File / righe**:
+  - `api/src/routes/utenti.js` righe 1–3 e 48: crea un `express.Router()` (un "mini-app" dove registrare gli endpoint degli utenti) e lo esporta;
+  - `api/src/app.js` riga 19: `app.use('/api/utenti', require('./routes/utenti'))` → tutte le richieste che iniziano con `/api/utenti` passano a quel file;
+  - `api/src/auth.js`: per ora vuoto, conterrà i middleware `autenticazione` e `richiediRuolo`.
+- **Collegato con**: `app.js` (montaggio), in futuro tutte le route useranno `auth.js`.
+- **Perché**:
+  - un file per risorsa: tutto ciò che riguarda gli utenti si trova in `routes/utenti.js`;
+  - la riga 19 deve stare **prima** del 404 (righe 21–23): `app.use('/api', ...)` cattura tutto ciò che inizia con `/api`, ed Express controlla le righe dall'alto in basso. Se il router fosse sotto, non verrebbe mai raggiunto.
+
+### B5. Login `POST /api/utenti/login` — 09/12/2026
+- **File / righe**: `api/src/routes/utenti.js`
+  - righe 4–6: carica `bcryptjs` (confronto password), `jsonwebtoken` (creazione token) e `../db` (connessione al DB; `..` = sali da `routes/` a `src/`);
+  - riga 10: `router.post('/login', async (req, res) => ...)` → endpoint `/api/utenti/login`;
+  - riga 11: prende `email` e `password` dal JSON inviato dal browser (`req.body`);
+  - righe 13–17: se manca uno dei due → **400**;
+  - righe 19–22: cerca l'utente con `SELECT * FROM utenti WHERE email = $1`;
+  - righe 24–26: se l'utente non esiste **o** `bcrypt.compare` dice che la password non corrisponde all'hash → **401**;
+  - righe 28–33: `jwt.sign({ id, ruolo }, JWT_SECRET, { expiresIn: '8h' })` → crea il token firmato, valido 8 ore;
+  - righe 35–45: risponde con `token` e dati dell'utente (id, nome, cognome, email, ruolo), **mai** la password.
+- **Collegato con**: tabella `utenti` (DB1) e hash del seed (DB7); `JWT_SECRET` da `.env` tramite `docker-compose.yml` riga 32; il frontend (`web/js/api.js`) salverà il token e lo manderà nell'header `Authorization: Bearer ...`; la chiave `errore` è letta da `web/js/api.js` riga 18.
+- **Perché**:
+  - `$1` è un segnaposto: il valore dell'email viene passato separato dalla query, così nessuno può inserire codice SQL (**SQL injection**);
+  - stesso messaggio per email inesistente e password sbagliata: chi prova a indovinare non scopre quali email esistono;
+  - il token contiene id e ruolo: le richieste successive non devono più mandare la password, e il backend sa chi è l'utente e cosa può fare;
+  - la firma con `JWT_SECRET` impedisce di modificare il token (es. cambiare il ruolo in `REFERENTE`): la firma non tornerebbe più;
+  - messaggi di errore nella chiave `errore`, come nel resto del progetto, così il frontend li mostra.
+- **Test fatto**: login referente → 200 con token `{ id: 1, ruolo: 'REFERENTE' }`; login dipendente → 200; password sbagliata → 401; email inesistente → 401 con lo stesso messaggio; email senza password → 400.
 
 ---
 

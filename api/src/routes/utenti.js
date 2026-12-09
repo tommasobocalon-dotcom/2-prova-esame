@@ -1,0 +1,48 @@
+const express = require("express");
+
+const router = express.Router();
+const bcrypt = require("bcryptjs"); // per confrontare la password con l'hash
+const jwt = require("jsonwebtoken"); // per creare il token
+const pool = require("../db"); // connessione al database i due punti significano sali di una cartella per prendere db.js
+
+// Endpoint degli utenti: login, me, elenco, registrazione.
+// Montato in app.js su /api/utenti, quindi '/login' qui diventa '/api/utenti/login'.
+router.post("/login", async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({
+      errore: "Inserisci sia email che password perché sono obbligatorie",
+    });
+  }
+
+  const { rows } = await pool.query("SELECT * FROM utenti WHERE email = $1", [
+    email,
+  ]); // questo serve per interrogare il db infatti cerca nella tabella utenti tutte le colonne della riga in cui la colonna email corrisponde al valore.
+  const utente = rows[0]; // il $1 sta a significare email solo che funziona come da protezione per le sql injection
+
+  if (!utente || !(await bcrypt.compare(password, utente.password))) {
+    return res.status(401).json({ errore: "Email o password non corretti" });
+  }
+
+  const token = jwt.sign(
+    // serve a creare il token con id e ruolo, firmato con la chiave segreta del .env ed è valido per 8 ore
+    { id: utente.id, ruolo: utente.ruolo },
+    process.env.JWT_SECRET,
+    { expiresIn: "8h" },
+  );
+
+  res.json({
+    // questo serve a restituire al front-end tutti i dati utili ma mai la password e nemmeno la password hashata.
+    token,
+    utente: {
+      id: utente.id,
+      nome: utente.nome,
+      cognome: utente.cognome,
+      email: utente.email,
+      ruolo: utente.ruolo,
+    },
+  });
+});
+
+module.exports = router;

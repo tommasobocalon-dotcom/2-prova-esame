@@ -16,6 +16,8 @@ app.get('/api/health', async (req, res) => {
   res.json({ stato: 'ok', database: 'connesso' });
 });
 
+app.use('/api/utenti', require('./routes/utenti'));
+
 app.use('/api', (req, res) => {
   res.status(404).json({ errore: 'Risorsa non trovata' });
 });

@@ -382,9 +382,8 @@ Credenziali di test (riportate nel README):
 
 | Ruolo | Email | Password |
 |---|---|---|
-| Referente | `referente@academy.it` | `Password123!` |
-| Dipendente | `mario.rossi@academy.it` | `Password123!` |
-| Dipendente | `laura.bianchi@academy.it` | `Password123!` |
+| Referente | `alvise.marchi@gmail.example` | `Password123!` |
+| Dipendente | `mario.rossi@gmail.example` | `Password123!` |
 
 ## 12. Configurazione
 
