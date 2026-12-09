@@ -41,13 +41,14 @@ Indice:
 ### D4. README — 09/12/2026
 - **File / righe**: `README.md`
   - righe 1–11: cos'è l'applicazione e con quali tecnologie è fatta;
-  - righe 13–41: requisiti (solo Docker), comandi di avvio, indirizzi dei servizi (web, API, **Swagger**, pgAdmin), comandi utili;
-  - righe 43–54: **credenziali di test** (referente e tre dipendenti, password `Password123!`);
-  - righe 56–60: dati di prova (corso non attivo, corso eliminabile, assegnazioni in tutti gli stati);
-  - righe 62–67: come provare le API in Swagger con il pulsante Authorize;
-  - righe 69–79: funzionalità per ruolo e pagina;
-  - righe 81–90: regole applicate nel backend con gli status HTTP;
-  - righe 92–108: struttura delle cartelle.
+  - righe 15–43: requisiti (solo Docker), comandi di avvio, indirizzi dei servizi (web, API, **Swagger**, pgAdmin), comandi utili;
+  - riga 7: indirizzi online (frontend e Swagger);
+  - righe 45–56: **credenziali di test** (referente e tre dipendenti, password `Password123!`);
+  - righe 58–62: dati di prova (corso non attivo, corso eliminabile, assegnazioni in tutti gli stati);
+  - righe 64–69: come provare le API in Swagger con il pulsante Authorize;
+  - righe 71–81: funzionalità per ruolo e pagina;
+  - righe 83–92: regole applicate nel backend con gli status HTTP;
+  - righe 94–110: struttura delle cartelle; righe 112–136: deploy su Render e Neon.
 - **Collegato con**: `.env.example` e `docker-compose.yml` (avvio e porte), `db/seed.sql` (credenziali e dati), `api/openapi.json` (Swagger), `SPIEGAZIONE.md` (dettagli).
 - **Perché**: la consegna chiede un README con istruzioni di avvio, URL dello strumento di test delle API e **credenziali degli utenti di test**. È la prima cosa che legge l'esaminatore: gli permette di avviare e provare tutto senza chiedere niente.
 
@@ -118,6 +119,9 @@ Docker esegue ogni parte dell'app (database, backend, frontend) in un **containe
   - Neon per il database: il PostgreSQL gratuito di Neon **non scade**, quello gratuito di Render sì; in più Neon ha un editor SQL nel browser per caricare schema e seed;
   - con il Blueprint la configurazione di Render è in un file del repository: si rifà il deploy uguale in pochi clic;
   - su Render e Neon non c'è Docker Compose: i servizi del `docker-compose.yml` diventano un servizio Node e un sito statico su Render più un database su Neon. Gli script di `docker-entrypoint-initdb.d` non esistono, per questo schema e seed si eseguono una volta a mano.
+- **Come è stato fatto**: progetto Neon creato e schema + seed eseguiti nel SQL Editor; su Render **New → Blueprint** dal repository, `DATABASE_URL` incollata dalla finestra "Connect" di Neon (database `academy`, connection pooling), poi **Deploy Blueprint**.
+- **Indirizzi**: frontend https://academy-tommaso-bocalon.onrender.com · API https://api-academy-tommaso-bocalon.onrender.com/api · Swagger https://api-academy-tommaso-bocalon.onrender.com/api-docs
+- **Test fatto** (online): `/api/health` → database connesso; CORS consentito solo dal frontend; login errato 401; referente vede 6 corsi e 22 assegnazioni; dipendente su `/api/corsi` 403; Mario con `dipendente_id=3` vede solo le sue 10; eliminazione di un corso con assegnazioni 409; statistiche con 67% / 100% / 33%; Swagger 200; dal browser login del referente → dashboard 10 / 10 / 5 e pagina statistiche corretta.
 - **Limiti del piano gratuito**: l'API su Render si sospende dopo 15 minuti senza richieste (la prima risposta può impiegare circa un minuto); anche Neon sospende il database quando non è usato, ma si riattiva da solo in pochi secondi.
 
 ---

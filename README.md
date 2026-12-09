@@ -4,6 +4,8 @@ Applicazione web per gestire i corsi di formazione interni di un'azienda:
 il **Referente Academy** gestisce catalogo corsi, assegnazioni ai dipendenti e statistiche;
 il **Dipendente** consulta i propri corsi assegnati e li segna come completati.
 
+**Online:** https://academy-tommaso-bocalon.onrender.com · Swagger: https://api-academy-tommaso-bocalon.onrender.com/api-docs (vedi "Deploy su Render" in fondo)
+
 - **Frontend**: HTML, CSS e JavaScript (rendering lato client, `fetch` verso le API), servito da Nginx
 - **Backend**: Node.js + Express 5, autenticazione JWT, password con hash bcrypt
 - **Database**: PostgreSQL 16 con vincoli (chiavi esterne, email univoca, durata > 0, stati ammessi)
