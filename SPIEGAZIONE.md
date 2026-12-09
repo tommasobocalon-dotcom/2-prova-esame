@@ -167,16 +167,16 @@ utenti ◄──────────── assegnazioni ──────�
 ### DB7. Dati di prova `seed.sql` (in corso) — 09/12/2026
 - **File / righe**: `db/seed.sql`
   - righe 1–8: intestazione; tutti gli utenti di prova hanno password `Password123!`;
-  - riga 10 `BEGIN;` e riga 30 `COMMIT;` → tutto il seed è una **transazione**: o entra tutto o niente;
+  - riga 10 `BEGIN;` e riga 35 `COMMIT;` → tutto il seed è una **transazione**: o entra tutto o niente;
   - riga 13 `TRUNCATE ... RESTART IDENTITY CASCADE` → svuota le tabelle e fa ripartire gli id da 1, così il seed si può rieseguire;
   - righe 19–20: utenti (per ora il referente Alvise Marchi);
-  - righe 27–28: categorie (per ora "Sicurezza").
+  - righe 27–32: le 5 categorie (Sicurezza, Privacy e GDPR, Soft skill, Informatica, Qualità), usate per filtri e statistiche.
 - **Collegato con**: tabelle di `db/schema.sql`; `docker-compose.yml` riga 18 lo esegue dopo lo schema.
 - **Perché**:
   - la traccia chiede dati iniziali realistici e le credenziali degli utenti di test;
   - nel campo `password` c'è l'**hash bcrypt** di `Password123!` (60 caratteri, inizia con `$2b$10$`), mai la password in chiaro. È generato con `docker compose exec api node -e "console.log(require('bcryptjs').hashSync('Password123!', 10))"`; lo stesso hash vale per tutti gli utenti di prova;
   - ogni `INSERT` finisce con `;`, altrimenti PostgreSQL legge l'istruzione successiva come parte della stessa.
-- **Da completare**: altri utenti (obiettivo 2 referenti + 5 dipendenti), altre categorie, corsi, assegnazioni.
+- **Da completare**: altri utenti (obiettivo 2 referenti + 5 dipendenti), corsi, assegnazioni.
 
 ---
 

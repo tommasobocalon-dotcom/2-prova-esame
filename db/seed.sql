@@ -25,6 +25,11 @@ INSERT INTO utenti (nome, cognome, email, password, ruolo) VALUES
 -- ---------------------------------------------------------------------
 
 INSERT INTO categorie (nome) VALUES
-    ('Sicurezza');
+('Sicurezza'),
+('Privacy e GDPR'),
+('Soft skill'),
+('Informatica'),
+('Qualità');
+
 
 COMMIT;
