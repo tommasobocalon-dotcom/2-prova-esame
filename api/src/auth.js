@@ -26,4 +26,19 @@ function autenticazione(req, res, next) {
   }
 }
 
-module.exports = { autenticazione };
+// Riceve il ruolo richiesto (es. "REFERENTE") e restituisce il middleware vero e proprio.
+// Va usato sempre DOPO autenticazione, perché legge req.utente messo da lei.
+function richiediRuolo(ruolo) {
+  return (req, res, next) => {
+    // la funzione interna "ricorda" il valore di ruolo anche dopo (closure)
+    if (req.utente.ruolo !== ruolo) {
+      // 403 = so chi sei, ma il tuo ruolo non può fare questa operazione
+      return res
+        .status(403)
+        .json({ errore: "Operazione non consentita per il tuo ruolo" });
+    }
+    next(); // ruolo giusto: la richiesta passa all'endpoint
+  };
+}
+
+module.exports = { autenticazione, richiediRuolo };

@@ -224,7 +224,7 @@ utenti ◄──────────── assegnazioni ──────�
 - **File / righe**:
   - `api/src/routes/utenti.js` righe 1–3 e 61: crea un `express.Router()` (un "mini-app" dove registrare gli endpoint degli utenti) e lo esporta;
   - `api/src/app.js` riga 19: `app.use('/api/utenti', require('./routes/utenti'))` → tutte le richieste che iniziano con `/api/utenti` passano a quel file;
-  - `api/src/auth.js`: contiene il middleware `autenticazione` (vedi B6); in futuro anche `richiediRuolo`.
+  - `api/src/auth.js`: contiene i middleware `autenticazione` (vedi B6) e `richiediRuolo` (vedi B7).
 - **Collegato con**: `app.js` (montaggio), in futuro tutte le route useranno `auth.js`.
 - **Perché**:
   - un file per risorsa: tutto ciò che riguarda gli utenti si trova in `routes/utenti.js`;
@@ -257,7 +257,7 @@ utenti ◄──────────── assegnazioni ──────�
     - riga 20: `jwt.verify(token, JWT_SECRET)` controlla firma e scadenza; se va bene mette `{ id, ruolo }` in `req.utente`;
     - riga 21: `next()` passa la richiesta all'endpoint vero e proprio;
     - righe 22–26: token falso, modificato o scaduto → **401**;
-  - `api/src/auth.js` riga 29: `module.exports = { autenticazione }` → la rende usabile dagli altri file;
+  - `api/src/auth.js` riga 44: `module.exports = { autenticazione, richiediRuolo }` → le rende usabili dagli altri file;
   - `api/src/routes/utenti.js` riga 7: importa `autenticazione`;
   - `api/src/routes/utenti.js` righe 48–60: `GET /api/utenti/me`, protetto da `autenticazione`;
     - righe 49–52: cerca l'utente con l'id preso dal token (`req.utente.id`), senza la colonna `password`;
@@ -267,11 +267,30 @@ utenti ◄──────────── assegnazioni ──────�
 - **Perché**:
   - la traccia vieta API pubbliche, tranne login e registrazione: ogni endpoint protetto passa prima da questo middleware;
   - un middleware unico evita di ripetere il controllo del token in ogni endpoint;
-  - **401** = "non so chi sei" (token mancante o non valido); il **403** per il ruolo sbagliato arriverà con `richiediRuolo`;
+  - **401** = "non so chi sei" (token mancante o non valido); il **403** per il ruolo sbagliato lo dà `richiediRuolo` (B7);
   - `/me` serve al frontend per sapere chi è loggato e quale menu mostrare (menu diverso per ruolo);
   - si rilegge l'utente dal DB invece di fidarsi solo del token, così i dati sono aggiornati;
   - messaggi nella chiave `errore`, come nel resto del progetto, così il frontend li mostra.
 - **Test fatto** (nel container): con token valido → 200 con i dati di Mario Rossi; senza header → 401; token falso → 401.
+
+### B7. Middleware `richiediRuolo` — 09/12/2026
+- **File / righe**: `api/src/auth.js`
+  - righe 29–30: commento: riceve il ruolo e va usato sempre **dopo** `autenticazione`;
+  - riga 31: `function richiediRuolo(ruolo)` → non è il middleware, ma una funzione che lo **costruisce**;
+  - riga 32: `return (req, res, next) => { ... }` → il middleware vero e proprio, quello che Express esegue;
+  - riga 34: confronta `req.utente.ruolo` (dal token) con il `ruolo` richiesto;
+  - righe 36–38: ruolo diverso → **403** con `{ errore: "Operazione non consentita per il tuo ruolo" }`; il `return` ferma tutto;
+  - riga 40: ruolo giusto → `next()` passa all'endpoint;
+  - riga 44: esportato insieme ad `autenticazione`.
+- **Collegato con**: `autenticazione` (righe 7–27), che mette `req.utente` (riga 20); login (B5), che scrive il ruolo nel token; valori `REFERENTE` / `DIPENDENTE` dal CHECK della tabella `utenti` (DB1). Le prossime route solo per referente (corsi, assegnazioni, statistiche, elenco dipendenti) lo useranno così:
+  `router.get("/", autenticazione, richiediRuolo("REFERENTE"), async (req, res) => { ... })`.
+- **Perché**:
+  - Express vuole middleware con la forma `(req, res, next)`: non si può aggiungere un parametro `ruolo`. Per questo una funzione esterna riceve il ruolo e restituisce quella interna, che se lo "ricorda" (**closure**);
+  - Express esegue i middleware da sinistra a destra: prima `autenticazione` (chi sei? altrimenti 401), poi `richiediRuolo` (puoi farlo? altrimenti 403), poi l'endpoint. Se l'ordine fosse invertito, `req.utente` non esisterebbe ancora → errore 500;
+  - la traccia chiede che ogni regola sia applicata **nel backend**: nascondere un pulsante nel frontend non basta, perché un dipendente potrebbe chiamare l'API direttamente (es. da Swagger);
+  - **401** = non autenticato, **403** = autenticato ma senza permesso: sono gli status richiesti dalla traccia.
+- **Errori corretti in revisione**: mancava l'`if` (tutti ricevevano 403); `next()` era fuori dalla funzione interna (mai eseguito); chiave `error` invece di `errore`; messaggio "consentita" invece di "non consentita".
+- **Test fatto**: middleware chiamato con utente `DIPENDENTE` → 403; con utente `REFERENTE` → `next()` eseguito. API ricostruita nel container e `/api/health` → 200.
 
 ---
 
