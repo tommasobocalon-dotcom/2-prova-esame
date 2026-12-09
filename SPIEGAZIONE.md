@@ -103,12 +103,12 @@ Docker esegue ogni parte dell'app (database, backend, frontend) in un **containe
 ### K5. Deploy su Render (API e frontend) e Neon (database) — 09/12/2026
 - **File / righe**:
   - `render.yaml` (nuovo, nella cartella principale): **Blueprint** di Render, cioè la descrizione di cosa creare online.
-    - righe 7–23: servizio API `api-academy-tommaso-bocalon`: parte dalla cartella `api` (riga 11), installa con `npm ci` (riga 12), avvia con `npm start` (riga 13), controlla che risponda su `/api/health` (riga 14);
-      - righe 18–19: `DATABASE_URL` con `sync: false` → Render la chiede durante la creazione e si incolla la connection string di **Neon**: la password del database non finisce né nel codice né su GitHub;
-      - righe 20–21: `JWT_SECRET` **generato da Render** (`generateValue`);
-      - righe 22–23: `CORS_ORIGIN` = indirizzo del frontend online;
-    - righe 26–30: frontend `academy-tommaso-bocalon` come **sito statico**: pubblica la cartella `web/` così com'è (nessuna build).
-  - Database su **Neon** (PostgreSQL gestito, piano free): tabelle e dati caricati una volta eseguendo `db/schema.sql` e `db/seed.sql` nel SQL Editor di Neon.
+    - righe 7–24: servizio API `api-academy-tommaso-bocalon`: regione Francoforte come il database Neon (riga 11), parte dalla cartella `api` (riga 12), installa con `npm ci` (riga 13), avvia con `npm start` (riga 14), controlla che risponda su `/api/health` (riga 15);
+      - righe 19–20: `DATABASE_URL` con `sync: false` → Render la chiede durante la creazione e si incolla la connection string di **Neon**: la password del database non finisce né nel codice né su GitHub;
+      - righe 21–22: `JWT_SECRET` **generato da Render** (`generateValue`);
+      - righe 23–24: `CORS_ORIGIN` = indirizzo del frontend online;
+    - righe 27–31: frontend `academy-tommaso-bocalon` come **sito statico**: pubblica la cartella `web/` così com'è (nessuna build).
+  - Database su **Neon** (progetto `academy-tommaso-bocalon`, PostgreSQL 16, regione Francoforte, piano free), database `academy`: tabelle e dati caricati una volta eseguendo `db/schema.sql` e `db/seed.sql` nel SQL Editor di Neon. Verifica: 4 utenti, 6 corsi, 22 assegnazioni, 5 scadute.
   - `web/js/api.js` righe 2–4: l'indirizzo dell'API dipende da dove gira la pagina: `localhost` → `http://localhost:3000/api`, altrimenti l'API su Render.
   - `api/openapi.json` riga 8: `"servers": [{ "url": "/" }]` → Swagger chiama le API sullo **stesso indirizzo** da cui è aperto, quindi funziona sia in locale sia online (prima puntava sempre a `localhost:3000`).
   - `README.md` sezione "Deploy su Render": indirizzi online e passi per ripetere il deploy.
