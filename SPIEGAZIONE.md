@@ -222,9 +222,9 @@ utenti ◄──────────── assegnazioni ──────�
 
 ### B4. Router degli utenti e file dei middleware — 09/12/2026
 - **File / righe**:
-  - `api/src/routes/utenti.js` righe 1–3 e 48: crea un `express.Router()` (un "mini-app" dove registrare gli endpoint degli utenti) e lo esporta;
+  - `api/src/routes/utenti.js` righe 1–3 e 61: crea un `express.Router()` (un "mini-app" dove registrare gli endpoint degli utenti) e lo esporta;
   - `api/src/app.js` riga 19: `app.use('/api/utenti', require('./routes/utenti'))` → tutte le richieste che iniziano con `/api/utenti` passano a quel file;
-  - `api/src/auth.js`: per ora vuoto, conterrà i middleware `autenticazione` e `richiediRuolo`.
+  - `api/src/auth.js`: contiene il middleware `autenticazione` (vedi B6); in futuro anche `richiediRuolo`.
 - **Collegato con**: `app.js` (montaggio), in futuro tutte le route useranno `auth.js`.
 - **Perché**:
   - un file per risorsa: tutto ciò che riguarda gli utenti si trova in `routes/utenti.js`;
@@ -233,13 +233,13 @@ utenti ◄──────────── assegnazioni ──────�
 ### B5. Login `POST /api/utenti/login` — 09/12/2026
 - **File / righe**: `api/src/routes/utenti.js`
   - righe 4–6: carica `bcryptjs` (confronto password), `jsonwebtoken` (creazione token) e `../db` (connessione al DB; `..` = sali da `routes/` a `src/`);
-  - riga 10: `router.post('/login', async (req, res) => ...)` → endpoint `/api/utenti/login`;
-  - riga 11: prende `email` e `password` dal JSON inviato dal browser (`req.body`);
-  - righe 13–17: se manca uno dei due → **400**;
-  - righe 19–22: cerca l'utente con `SELECT * FROM utenti WHERE email = $1`;
-  - righe 24–26: se l'utente non esiste **o** `bcrypt.compare` dice che la password non corrisponde all'hash → **401**;
-  - righe 28–33: `jwt.sign({ id, ruolo }, JWT_SECRET, { expiresIn: '8h' })` → crea il token firmato, valido 8 ore;
-  - righe 35–45: risponde con `token` e dati dell'utente (id, nome, cognome, email, ruolo), **mai** la password.
+  - riga 11: `router.post('/login', async (req, res) => ...)` → endpoint `/api/utenti/login`;
+  - riga 12: prende `email` e `password` dal JSON inviato dal browser (`req.body`);
+  - righe 14–18: se manca uno dei due → **400**;
+  - righe 20–23: cerca l'utente con `SELECT * FROM utenti WHERE email = $1`;
+  - righe 25–27: se l'utente non esiste **o** `bcrypt.compare` dice che la password non corrisponde all'hash → **401**;
+  - righe 29–34: `jwt.sign({ id, ruolo }, JWT_SECRET, { expiresIn: '8h' })` → crea il token firmato, valido 8 ore;
+  - righe 36–46: risponde con `token` e dati dell'utente (id, nome, cognome, email, ruolo), **mai** la password.
 - **Collegato con**: tabella `utenti` (DB1) e hash del seed (DB7); `JWT_SECRET` da `.env` tramite `docker-compose.yml` riga 32; il frontend (`web/js/api.js`) salverà il token e lo manderà nell'header `Authorization: Bearer ...`; la chiave `errore` è letta da `web/js/api.js` riga 18.
 - **Perché**:
   - `$1` è un segnaposto: il valore dell'email viene passato separato dalla query, così nessuno può inserire codice SQL (**SQL injection**);
@@ -248,6 +248,30 @@ utenti ◄──────────── assegnazioni ──────�
   - la firma con `JWT_SECRET` impedisce di modificare il token (es. cambiare il ruolo in `REFERENTE`): la firma non tornerebbe più;
   - messaggi di errore nella chiave `errore`, come nel resto del progetto, così il frontend li mostra.
 - **Test fatto**: login referente → 200 con token `{ id: 1, ruolo: 'REFERENTE' }`; login dipendente → 200; password sbagliata → 401; email inesistente → 401 con lo stesso messaggio; email senza password → 400.
+
+### B6. Middleware `autenticazione` e `GET /api/utenti/me` — 09/12/2026
+- **File / righe**:
+  - `api/src/auth.js` righe 7–27: funzione `autenticazione(req, res, next)`;
+    - righe 9–10: legge l'header `Authorization` e lo divide in due parti: `tipo` (`Bearer`) e `token`;
+    - righe 12–17: se l'header manca o non è nel formato `Bearer <token>` → **401**;
+    - riga 20: `jwt.verify(token, JWT_SECRET)` controlla firma e scadenza; se va bene mette `{ id, ruolo }` in `req.utente`;
+    - riga 21: `next()` passa la richiesta all'endpoint vero e proprio;
+    - righe 22–26: token falso, modificato o scaduto → **401**;
+  - `api/src/auth.js` riga 29: `module.exports = { autenticazione }` → la rende usabile dagli altri file;
+  - `api/src/routes/utenti.js` riga 7: importa `autenticazione`;
+  - `api/src/routes/utenti.js` righe 48–60: `GET /api/utenti/me`, protetto da `autenticazione`;
+    - righe 49–52: cerca l'utente con l'id preso dal token (`req.utente.id`), senza la colonna `password`;
+    - righe 54–57: se l'utente non esiste più (token valido ma utente cancellato) → **404**;
+    - riga 59: restituisce id, nome, cognome, email, ruolo.
+- **Collegato con**: login (B5), che crea il token con `id` e `ruolo` (righe 29–34); `JWT_SECRET` da `.env`; `web/js/api.js` riga 11, che manda l'header `Authorization: Bearer ...`; in futuro tutte le route protette useranno `autenticazione`.
+- **Perché**:
+  - la traccia vieta API pubbliche, tranne login e registrazione: ogni endpoint protetto passa prima da questo middleware;
+  - un middleware unico evita di ripetere il controllo del token in ogni endpoint;
+  - **401** = "non so chi sei" (token mancante o non valido); il **403** per il ruolo sbagliato arriverà con `richiediRuolo`;
+  - `/me` serve al frontend per sapere chi è loggato e quale menu mostrare (menu diverso per ruolo);
+  - si rilegge l'utente dal DB invece di fidarsi solo del token, così i dati sono aggiornati;
+  - messaggi nella chiave `errore`, come nel resto del progetto, così il frontend li mostra.
+- **Test fatto** (nel container): con token valido → 200 con i dati di Mario Rossi; senza header → 401; token falso → 401.
 
 ---
 

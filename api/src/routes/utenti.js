@@ -4,6 +4,7 @@ const router = express.Router();
 const bcrypt = require("bcryptjs"); // per confrontare la password con l'hash
 const jwt = require("jsonwebtoken"); // per creare il token
 const pool = require("../db"); // connessione al database i due punti significano sali di una cartella per prendere db.js
+const { autenticazione } = require("../auth");
 
 // Endpoint degli utenti: login, me, elenco, registrazione.
 // Montato in app.js su /api/utenti, quindi '/login' qui diventa '/api/utenti/login'.
@@ -44,5 +45,17 @@ router.post("/login", async (req, res) => {
     },
   });
 });
+router.get("/me", autenticazione, async (req, res) => {
+  const { rows } = await pool.query(
+    "SELECT id, nome, cognome, email, ruolo FROM utenti WHERE id = $1",
+    [req.utente.id], // questo è l id del middleware preso dal token
+  );
 
+  if (!rows[0]) {
+    // questo avviene in un caso raro, quando il token è valido ma nel frattempo l'utente è stato cancellato
+    return res.status(404).json({ errore: "Utente non trovato" });
+  }
+
+  res.json(rows[0]);
+});
 module.exports = router;
