@@ -38,6 +38,19 @@ Indice:
 - **Collegato con**: `CLAUDE.md`, che obbliga ad aggiornarlo; `prd.md`, che lo elenca nella struttura del progetto.
 - **Perché**: all'esame devo saper spiegare cosa ho fatto e perché. Il diario lo tiene in ordine passo per passo.
 
+### D4. README — 09/12/2026
+- **File / righe**: `README.md`
+  - righe 1–11: cos'è l'applicazione e con quali tecnologie è fatta;
+  - righe 13–41: requisiti (solo Docker), comandi di avvio, indirizzi dei servizi (web, API, **Swagger**, pgAdmin), comandi utili;
+  - righe 43–53: **credenziali di test** (referente e due dipendenti, password `Password123!`);
+  - righe 55–59: dati di prova (corso non attivo, corso eliminabile, assegnazioni in tutti gli stati);
+  - righe 61–66: come provare le API in Swagger con il pulsante Authorize;
+  - righe 68–77: funzionalità per ruolo e pagina;
+  - righe 79–88: regole applicate nel backend con gli status HTTP;
+  - righe 90–106: struttura delle cartelle.
+- **Collegato con**: `.env.example` e `docker-compose.yml` (avvio e porte), `db/seed.sql` (credenziali e dati), `api/openapi.json` (Swagger), `SPIEGAZIONE.md` (dettagli).
+- **Perché**: la consegna chiede un README con istruzioni di avvio, URL dello strumento di test delle API e **credenziali degli utenti di test**. È la prima cosa che legge l'esaminatore: gli permette di avviare e provare tutto senza chiedere niente.
+
 ---
 
 ## DOCKER
