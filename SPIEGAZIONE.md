@@ -210,9 +210,9 @@ utenti ◄──────────── assegnazioni ──────�
   - riga 10: lettura del JSON nel corpo delle richieste;
   - riga 12: Swagger UI su `/api-docs`;
   - righe 14–17: `/api/health`, verifica che API e database rispondano;
-  - righe 19–22: collegano i router di utenti (B4), categorie e corsi (B10), assegnazioni (B12);
-  - righe 24–26: risposta 404 in JSON per le API inesistenti;
-  - righe 28–31: gestione degli errori imprevisti (500), senza mostrare dettagli interni.
+  - righe 19–23: collegano i router di utenti (B4), categorie e corsi (B10), assegnazioni (B12), statistiche (B14);
+  - righe 25–27: risposta 404 in JSON per le API inesistenti;
+  - righe 29–32: gestione degli errori imprevisti (500), senza mostrare dettagli interni.
 - **Collegato con**: `api/openapi.json` (Swagger), `api/src/db.js`, `CORS_ORIGIN` da `.env`.
 - **Perché**: frontend e backend sono su porte diverse (8080 e 3000), quindi senza CORS il browser blocca le chiamate. Swagger è lo strumento di test delle API richiesto dalla traccia.
 
@@ -230,7 +230,7 @@ utenti ◄──────────── assegnazioni ──────�
 - **Collegato con**: `app.js` (montaggio), in futuro tutte le route useranno `auth.js`.
 - **Perché**:
   - un file per risorsa: tutto ciò che riguarda gli utenti si trova in `routes/utenti.js`;
-  - le righe 19–22 devono stare **prima** del 404 (righe 24–26): `app.use('/api', ...)` cattura tutto ciò che inizia con `/api`, ed Express controlla le righe dall'alto in basso. Se il router fosse sotto, non verrebbe mai raggiunto.
+  - le righe 19–23 devono stare **prima** del 404 (righe 25–27): `app.use('/api', ...)` cattura tutto ciò che inizia con `/api`, ed Express controlla le righe dall'alto in basso. Se il router fosse sotto, non verrebbe mai raggiunto.
 
 ### B5. Login `POST /api/utenti/login` — 09/12/2026
 - **File / righe**: `api/src/routes/utenti.js`
@@ -325,7 +325,7 @@ utenti ◄──────────── assegnazioni ──────�
   - riga 89: **201** = risorsa creata;
   - righe 90–96: se PostgreSQL risponde con il codice `23505` (violazione di `UNIQUE`) l'email esiste già → **409**; ogni altro errore va al gestore 500 di `app.js`.
   - `api/openapi.json` righe 69–98: endpoint in Swagger, pubblico (`"security": []`), con `"enum"` sul ruolo (menu a tendina con i soli due valori).
-- **Collegato con**: tabella `utenti` (DB1: `email UNIQUE`, `CHECK` sul ruolo); login (B5), che con `bcrypt.compare` confronta la password con l'hash creato qui; pagina `registrazione.html` (F6); gestore errori di `app.js` righe 28–31.
+- **Collegato con**: tabella `utenti` (DB1: `email UNIQUE`, `CHECK` sul ruolo); login (B5), che con `bcrypt.compare` confronta la password con l'hash creato qui; pagina `registrazione.html` (F6); gestore errori di `app.js` righe 29–32.
 - **Perché**:
   - voce "Registrazione utente" della griglia: la scelta del ruolo è ammessa per semplificare il test;
   - la traccia ammette come API pubbliche solo login e registrazione;
@@ -361,7 +361,7 @@ utenti ◄──────────── assegnazioni ──────�
 ### B11. Correzione: login e registrazione senza corpo o con tipi sbagliati — 09/12/2026
 - **File / righe**: `api/src/routes/utenti.js` riga 12 (login) e riga 66 (registrazione): `req.body ?? {}`; riga 14: controllo `typeof` su email e password del login.
 - **Cosa**: una richiesta senza JSON, o con la password come numero, ora riceve **400** con messaggio leggibile invece di **500**.
-- **Collegato con**: B5 (login), B9 (registrazione); gestore 500 di `app.js` righe 28–31, che ora non viene più raggiunto in questi casi.
+- **Collegato con**: B5 (login), B9 (registrazione); gestore 500 di `app.js` righe 29–32, che ora non viene più raggiunto in questi casi.
 - **Perché**:
   - in Express 5 `req.body` resta `undefined` quando non arriva un corpo JSON: `const { email } = undefined` va in errore;
   - `bcrypt.compare` accetta solo testo: con un numero va in errore;
@@ -416,6 +416,27 @@ utenti ◄──────────── assegnazioni ──────�
   - voce della griglia "Completamento e riepilogo personale";
   - il referente riceve 403: completare è un'azione del dipendente.
 - **Test fatto** (nel container): Mario completa una sua assegnazione in corso e una scaduta → 200 con data di oggi; di nuovo → 409; una sua annullata → 409; quella di Luca → 404; id 9999 → 404; referente → 403; senza token → 401; assegnazione con data futura → 400. Dati riportati allo stato del seed.
+
+### B14. Statistiche (API) — 09/12/2026
+- **File / righe**: `api/src/routes/statistiche.js`
+  - riga 8: `router.use(autenticazione, richiediRuolo("REFERENTE"))` → solo il referente;
+  - riga 11: `isMese()` → formato `AAAA-MM` (quello che invia `<input type="month">`);
+  - riga 18: condizione fissa `a.stato <> 'Annullato'` → le assegnazioni annullate non contano: non si possono più completare e abbasserebbero la percentuale;
+  - righe 26–41: filtri facoltativi `da`, `a` (mese di assegnazione), `categoria_id`, `dipendente_id`; valori non validi → 400;
+  - righe 44–57: la query:
+    - `to_char(a.data_assegnazione, 'YYYY-MM') AS mese` → trasforma la data nel mese, così si può raggruppare per mese;
+    - `COUNT(*)` → assegnati; `COUNT(*) FILTER (WHERE a.stato = 'Completato')` → conta solo i completati;
+    - `ROUND(100.0 * completati / assegnati)` → percentuale intera (`100.0` con il punto evita la divisione tra interi, che darebbe 0);
+    - `::int` → PostgreSQL restituisce i conteggi come testo, così arrivano come numeri;
+    - `GROUP BY mese, cat.nome` → una riga per ogni coppia mese–categoria.
+  - `api/src/app.js` riga 23: montaggio di `/api/statistiche`.
+  - `api/openapi.json` righe 298–315: endpoint in Swagger.
+- **Collegato con**: tabelle `assegnazioni`, `corsi`, `categorie` (DB2–DB4); seed con assegnazioni da luglio a dicembre su più categorie (DB7); pagina `statistiche.html` (F10).
+- **Perché**:
+  - voce della griglia "Riepilogo e statistiche": assegnati, completati e percentuale con filtri;
+  - traccia: statistiche per mese e categoria con filtri mese/periodo, categoria, dipendente; solo il referente;
+  - il calcolo lo fa il database con una sola query (`GROUP BY`): è più semplice e veloce che contare riga per riga in JavaScript.
+- **Test fatto** (nel container): senza filtri 11 righe, in totale 14 assegnati e 7 completati (verificato con una query SQL diretta); ottobre–novembre di Mario → 3 righe; categoria Sicurezza → 4 righe al 100%; `da=2026-7` → 400; dipendente → 403; senza token → 401.
 
 ---
 
@@ -592,7 +613,7 @@ utenti ◄──────────── assegnazioni ──────�
     - righe 21–61: `caricaMieiCorsi()` → chiama la stessa `GET /api/assegnazioni` del referente: è il **backend** che restituisce solo le assegnazioni del dipendente loggato (B12); bottone "Segna completato" solo per "Assegnato" o "Scaduto";
     - righe 64–74: `mostraDettaglio()` → titolo, descrizione e tutti i dati del corso, con `textContent`;
     - righe 76–87: `completa()` → conferma, `PATCH /completa`, messaggio verde, tabella aggiornata;
-    - righe 89–99: filtri collegati, bottone Chiudi, primo caricamento.
+    - righe 89–100: filtri collegati, bottone Chiudi, primo caricamento.
   - `web/js/dashboard.js` righe 7–40: `caricaRiepilogo()` → conta le assegnazioni per stato (Completati, Da completare = in corso + scaduti, Di cui scaduti) e mostra le 5 prossime scadenze. Lo **stesso codice** vale per i due ruoli: il dipendente riceve dal backend solo le proprie, il referente tutte (per il referente si aggiunge il nome del dipendente, riga 36).
   - `web/js/auth.js` righe 88–96: `creaBottone()` spostata qui da `corsi.js` e `assegnazioni.js`: ora la usano tre pagine, una sola copia.
   - `web/css/style.css` righe 142–153: riquadri del riepilogo (colori presi dalle classi `stato-...`).
@@ -602,3 +623,21 @@ utenti ◄──────────── assegnazioni ──────�
   - filtri chiesti dalla traccia per il dipendente: stato, categoria, scadenza;
   - la dashboard diversa per ruolo migliora anche la voce "Login e accesso per ruolo".
 - **Test fatto** (in Chrome): come Mario → dashboard 5 completati, 4 da completare, 2 scaduti e 2 prossime scadenze; "I miei corsi" 10 righe con le colonne richieste; filtro Scaduto → 2; Sicurezza → 4; scadenza entro 30/09/2026 → 4; Dettaglio → descrizione mostrata; Segna completato su un corso scaduto → messaggio verde e stato Completato; Mario su `assegnazioni.html` e Alvise su `miei-corsi.html` → rimandati alla dashboard; come Alvise → dashboard con i totali (7 / 7 / 3) e i nomi dei dipendenti; corsi e assegnazioni funzionano ancora dopo lo spostamento di `creaBottone`. Dati riportati allo stato del seed.
+
+### F10. Pagina statistiche — 09/12/2026
+- **File / righe**:
+  - `web/statistiche.html`
+    - riga 14: spiegazione per chi legge (mese di assegnazione, annullate escluse);
+    - righe 17–30: filtri "Dal mese" / "Al mese" (`type="month"`), categoria, dipendente;
+    - righe 32–40: tabella con `<tfoot>` per la riga del totale.
+  - `web/js/statistiche.js`
+    - riga 3: `proteggiPagina("REFERENTE")`;
+    - righe 15–18: `nomeMese()` → `"2026-09"` diventa `"settembre 2026"` con `toLocaleDateString("it-IT")`;
+    - righe 21–29: `cellaPercentuale()` → numero e barra verde lunga quanto la percentuale (`style.width`);
+    - righe 31–39: menu di categorie e dipendenti, scaricati in parallelo;
+    - righe 41–83: `caricaStatistiche()` → caricamento, chiamata con filtri, righe della tabella; righe 74–82: riga **Totale** con `reduce` (somma di assegnati e completati) e percentuale complessiva;
+    - righe 85–93: filtri collegati e primo caricamento.
+  - `web/css/style.css` righe 155–170: riga del totale in grassetto e barra della percentuale.
+- **Collegato con**: API B14; `/api/categorie` (B10) e `/api/utenti/dipendenti` (B12); `proteggiPagina`, `mostraMessaggio` (F4, F7).
+- **Perché**: voce della griglia "Riepilogo e statistiche"; la traccia chiede di mostrare assegnati, completati e % di completamento per mese e categoria con filtri periodo, categoria, dipendente. La barra rende la percentuale leggibile a colpo d'occhio, senza librerie di grafici.
+- **Test fatto** (in Chrome, come referente): 11 righe, totale 14 / 7 / 50%; ottobre–novembre → 3 righe, 4 / 1 / 25%; più filtro Mario → 3 / 1 / 33%; Sicurezza → 4 righe, 100%; Qualità → "Nessun dato per i filtri scelti".

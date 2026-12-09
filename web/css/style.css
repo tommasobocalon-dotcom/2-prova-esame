@@ -151,3 +151,20 @@ td:last-child { white-space: nowrap; } /* bottoni delle azioni sulla stessa riga
   border-radius: 8px;
 }
 .riquadro strong { display: block; font-size: 2em; }
+
+tfoot td { font-weight: 700; background: #eef1f6; }
+
+.barra {
+  display: inline-block;
+  width: 100px;
+  height: 8px;
+  background: var(--bordo);
+  border-radius: 4px;
+  vertical-align: middle;
+}
+.barra span {
+  display: block;
+  height: 100%;
+  background: var(--successo);
+  border-radius: 4px;
+}

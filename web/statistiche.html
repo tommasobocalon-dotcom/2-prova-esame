@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statistiche - Academy aziendale</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav id="menu" class="menu"></nav>
+
+  <main class="contenitore">
+    <h1>Statistiche</h1>
+    <p>Assegnazioni per mese di assegnazione e categoria. Le assegnazioni annullate non sono conteggiate.</p>
+    <p id="messaggio" class="messaggio" hidden></p>
+
+    <div class="filtri">
+      <label>Dal mese
+        <input type="month" id="filtro-da">
+      </label>
+      <label>Al mese
+        <input type="month" id="filtro-a">
+      </label>
+      <label>Categoria
+        <select id="filtro-categoria"><option value="">Tutte</option></select>
+      </label>
+      <label>Dipendente
+        <select id="filtro-dipendente"><option value="">Tutti</option></select>
+      </label>
+    </div>
+
+    <div class="tabella">
+      <table>
+        <thead>
+          <tr><th>Mese</th><th>Categoria</th><th>Assegnati</th><th>Completati</th><th>% completamento</th></tr>
+        </thead>
+        <tbody id="righe"></tbody>
+        <tfoot id="totale"></tfoot>
+      </table>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/statistiche.js"></script>
+</body>
+</html>

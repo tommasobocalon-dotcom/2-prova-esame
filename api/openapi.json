@@ -294,6 +294,24 @@
           "409": { "description": "Assegnazione già completata o annullata" }
         }
       }
+    },
+    "/api/statistiche": {
+      "get": {
+        "tags": ["Statistiche"],
+        "summary": "Assegnati, completati e % di completamento per mese e categoria (solo referente)",
+        "parameters": [
+          { "name": "da", "in": "query", "description": "Mese iniziale AAAA-MM", "schema": { "type": "string" }, "example": "2026-07" },
+          { "name": "a", "in": "query", "description": "Mese finale AAAA-MM", "schema": { "type": "string" }, "example": "2026-12" },
+          { "name": "categoria_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "dipendente_id", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Una riga per mese e categoria; le assegnazioni annullate non sono conteggiate" },
+          "400": { "description": "Filtro non valido" },
+          "401": { "description": "Token mancante o non valido" },
+          "403": { "description": "Solo il referente" }
+        }
+      }
     }
   }
 }
