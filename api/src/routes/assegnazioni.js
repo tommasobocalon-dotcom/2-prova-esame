@@ -137,10 +137,10 @@ router.post("/", richiediRuolo("REFERENTE"), async (req, res) => {
 });
 
 // Risposta quando un UPDATE non ha trovato un'assegnazione modificabile:
-// 404 se l'assegnazione non esiste, 409 se esiste ma è già completata o annullata
-async function nonModificabile(id, res) {
-  const { rows } = await pool.query("SELECT stato FROM assegnazioni WHERE id = $1", [id]);
-  if (!rows[0]) {
+// 404 se l'assegnazione non esiste (o, per il dipendente, è di un altro), 409 se è già completata o annullata
+async function nonModificabile(id, res, dipendenteId = null) {
+  const { rows } = await pool.query("SELECT stato, dipendente_id FROM assegnazioni WHERE id = $1", [id]);
+  if (!rows[0] || (dipendenteId && rows[0].dipendente_id !== dipendenteId)) {
     return res.status(404).json({ errore: "Assegnazione non trovata" });
   }
   return res.status(409).json({ errore: `Operazione non consentita: l'assegnazione è in stato "${rows[0].stato}"` });
@@ -189,6 +189,31 @@ router.patch("/:id/annulla", richiediRuolo("REFERENTE"), async (req, res) => {
     return nonModificabile(req.params.id, res);
   }
   res.json(rows[0]);
+});
+
+// Il dipendente segna come completata una PROPRIA assegnazione (anche se scaduta)
+router.patch("/:id/completa", richiediRuolo("DIPENDENTE"), async (req, res) => {
+  const oggi = new Date().toISOString().slice(0, 10);
+
+  try {
+    // dipendente_id = id dal token: si può completare solo un'assegnazione propria
+    const { rows } = await pool.query(
+      `UPDATE assegnazioni SET stato = 'Completato', data_completamento = $1
+       WHERE id = $2 AND dipendente_id = $3 AND stato = 'Assegnato'
+       RETURNING *`,
+      [oggi, req.params.id, req.utente.id],
+    );
+    if (!rows[0]) {
+      return nonModificabile(req.params.id, res, req.utente.id);
+    }
+    res.json(rows[0]);
+  } catch (err) {
+    // 23514 = vincolo CHECK: data di completamento prima della data di assegnazione
+    if (err.code === "23514") {
+      return res.status(400).json({ errore: "Non puoi completare un corso prima della data di assegnazione" });
+    }
+    throw err;
+  }
 });
 
 module.exports = router;

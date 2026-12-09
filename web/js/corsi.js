@@ -61,16 +61,6 @@ async function caricaCorsi() {
   }
 }
 
-// Crea un bottone della colonna Azioni
-function creaBottone(testo, classe, azione) {
-  const bottone = document.createElement("button");
-  bottone.type = "button";
-  bottone.textContent = testo;
-  bottone.className = classe;
-  bottone.addEventListener("click", azione);
-  return bottone;
-}
-
 // Porta i dati del corso nel form per modificarlo
 function modifica(corso) {
   idInModifica = corso.id;

@@ -84,3 +84,13 @@ function etichettaStato(stato) {
   etichetta.textContent = stato;
   return etichetta;
 }
+
+// Crea un bottone (es. colonna Azioni delle tabelle) che esegue azione() al click
+function creaBottone(testo, classe, azione) {
+  const bottone = document.createElement("button");
+  bottone.type = "button";
+  bottone.textContent = testo;
+  bottone.className = classe;
+  bottone.addEventListener("click", azione);
+  return bottone;
+}

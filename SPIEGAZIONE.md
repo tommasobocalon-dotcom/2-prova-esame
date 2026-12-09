@@ -388,11 +388,11 @@ utenti ◄──────────── assegnazioni ──────�
       - righe 109–115: **corso non attivo → 400** "Il corso non è attivo: non si può assegnare";
       - righe 117–120: il dipendente deve esistere e avere ruolo `DIPENDENTE`;
       - righe 122–136: `INSERT` con stato `Assegnato`, **201**; data inesistente (es. 30 febbraio, codice `22008`) → 400;
-    - righe 141–147: `nonModificabile()` → quando un `UPDATE` non trova righe: **404** se l'assegnazione non esiste, **409** se è già completata o annullata;
+    - righe 141–147: `nonModificabile()` → quando un `UPDATE` non trova righe: **404** se l'assegnazione non esiste (o, se si passa `dipendenteId`, è di un altro dipendente, vedi B13), **409** se è già completata o annullata;
     - righe 150–178: `PATCH /:id/scadenza` (solo referente): aggiorna solo se `stato = 'Assegnato'` (nel DB anche gli scaduti sono "Assegnato"); scadenza prima dell'assegnazione → il `CHECK` del DB dà il codice `23514` → 400;
     - righe 181–192: `PATCH /:id/annulla` (solo referente): `stato = 'Annullato'` solo se era `Assegnato`, altrimenti 404/409.
   - `api/src/app.js` riga 22: montaggio di `/api/assegnazioni`.
-  - `api/openapi.json` riga 29 parametro `idAssegnazione`; righe 190–284: `GET /api/utenti/dipendenti` e gli endpoint delle assegnazioni.
+  - `api/openapi.json` riga 29 parametro `idAssegnazione`; righe 190–283: `GET /api/utenti/dipendenti` e gli endpoint delle assegnazioni (`/completa` in B13).
 - **Collegato con**: tabella `assegnazioni` e view `v_assegnazioni` (DB4, DB5); `corsi.attivo` (DB3); middleware B6/B7; pagina `assegnazioni.html` (F8); la stessa `GET` servirà alla pagina "I miei corsi" del dipendente.
 - **Perché**:
   - voci della griglia "Gestione delle assegnazioni" (assegnazione, scadenza, annullamento nei casi consentiti) ed "Elenco assegnazioni e filtri" (dipendente, corso, categoria, stato);
@@ -400,6 +400,22 @@ utenti ◄──────────── assegnazioni ──────�
   - le regole sono **nel backend**: anche chiamando l'API da Swagger un dipendente riceve 403 o vede solo le sue righe;
   - `WHERE ... AND stato = 'Assegnato'` nell'`UPDATE`: controllo e modifica in una sola query, non si può annullare un corso già completato.
 - **Test fatto** (nel container): senza token 401; referente 16 righe; Mario 10 righe (solo sue) anche chiedendo `dipendente_id=3`; filtri dipendente, stato Scaduto (3), categoria+corso, scadenza entro; stato `Pippo` 400; dipendenti 200, da dipendente 403. Creazione 201; corso non attivo, corso inesistente, referente come dipendente, senza corso, senza scadenza, scadenza prima, 30 febbraio, senza body → 400; creazione da dipendente 403. Scadenza 200; scadenza prima dell'assegnazione 400; da dipendente 403. Annulla 200; di nuovo 409; scadenza su annullata 409; annulla completata 409; id 9999 404; id `abc` 400. Assegnazioni di prova cancellate.
+
+### B13. Completamento da parte del dipendente — 09/12/2026
+- **File / righe**: `api/src/routes/assegnazioni.js`
+  - righe 195–217: `PATCH /api/assegnazioni/:id/completa`, solo ruolo `DIPENDENTE`;
+    - riga 196: data di completamento = oggi, decisa dal **server** (il dipendente non può inventarla);
+    - righe 200–205: `UPDATE ... WHERE id = $2 AND dipendente_id = $3 AND stato = 'Assegnato'` → `$3` è l'id **dal token**: si completa solo un'assegnazione propria e non già completata/annullata. Anche gli scaduti si possono completare (nel DB sono "Assegnato");
+    - righe 206–208: nessuna riga aggiornata → `nonModificabile(id, res, req.utente.id)`: **404** se non esiste **o è di un altro** dipendente, **409** se è già completata o annullata;
+    - righe 210–214: data di assegnazione futura → il `CHECK` del DB (`data_completamento >= data_assegnazione`, codice `23514`) → **400**.
+  - righe 141–147: `nonModificabile()` ora accetta `dipendenteId`.
+  - `api/openapi.json` righe 284–297: endpoint in Swagger.
+- **Collegato con**: vincoli della tabella `assegnazioni` (DB4); pagina `miei-corsi.html` (F9); `richiediRuolo` (B7).
+- **Perché**:
+  - regola della traccia: il dipendente vede e completa **solo** le proprie assegnazioni; accesso a quella di un altro → 403/404. Si risponde **404** (non 403) per non rivelare che l'assegnazione esiste;
+  - voce della griglia "Completamento e riepilogo personale";
+  - il referente riceve 403: completare è un'azione del dipendente.
+- **Test fatto** (nel container): Mario completa una sua assegnazione in corso e una scaduta → 200 con data di oggi; di nuovo → 409; una sua annullata → 409; quella di Luca → 404; id 9999 → 404; referente → 403; senza token → 401; assegnazione con data futura → 400. Dati riportati allo stato del seed.
 
 ---
 
@@ -475,13 +491,13 @@ utenti ◄──────────── assegnazioni ──────�
 - **File / righe**:
   - `web/dashboard.html`
     - riga 10: `<nav id="menu">` vuoto, lo riempie `disegnaMenu()` di `auth.js` (F4);
-    - righe 12–15: titolo (`saluto`) e descrizione, riempiti da `dashboard.js`;
-    - righe 17–19: script in ordine `api.js` → `auth.js` → `dashboard.js`: ognuno usa funzioni dei precedenti.
+    - righe 13–14: titolo (`saluto`) e descrizione, riempiti da `dashboard.js`; righe 15–20: messaggio, riepilogo e prossime scadenze (F9);
+    - righe 23–25: script in ordine `api.js` → `auth.js` → `dashboard.js`: ognuno usa funzioni dei precedenti.
   - `web/js/dashboard.js`
     - riga 3: `proteggiPagina()` senza ruolo → la dashboard è per entrambi i ruoli; se non c'è login rimanda a `/`;
-    - riga 5: `if (utente)` → se è `null` la pagina sta già cambiando, non si fa altro;
-    - riga 6: saluto con il nome;
-    - righe 8–11: descrizione diversa per ruolo con l'operatore ternario (`condizione ? A : B`, un if/else in una riga).
+    - riga 42: `if (utente)` → se è `null` la pagina sta già cambiando, non si fa altro;
+    - riga 43: saluto con il nome;
+    - righe 45–48: descrizione diversa per ruolo con l'operatore ternario (`condizione ? A : B`, un if/else in una riga).
   - `web/js/api.js` righe 17–22: se il backend risponde **401** e c'era un token, cancella `localStorage` e torna al login.
   - `web/css/style.css` righe 73–85: barra del menu (`display: flex` mette le voci in fila, `flex-wrap` le manda a capo su schermi piccoli, `margin-left: auto` spinge nome ed Esci a destra).
 - **Collegato con**: `web/js/auth.js` (`proteggiPagina`, `disegnaMenu`, `esci`); `web/js/index.js` riga 33 (dopo il login porta qui); `autenticazione` nel backend (B6), che dà 401 quando il token è scaduto.
@@ -523,13 +539,13 @@ utenti ◄──────────── assegnazioni ──────�
     - riga 12: `idInModifica` → `null` = nuovo corso, altrimenti l'id del corso in modifica: così lo stesso form fa POST o PUT;
     - righe 15–21: `caricaCategorie()` riempie il filtro e il menu del form con `new Option(testo, valore)`;
     - righe 24–62: `caricaCorsi()` → mostra "Caricamento...", costruisce l'indirizzo con i filtri (`URLSearchParams`), crea le righe con `insertRow`/`insertCell` e `textContent` (testo mai eseguito, niente XSS); il bottone Disattiva compare solo sui corsi attivi;
-    - righe 65–72: `creaBottone()` crea i bottoni della colonna Azioni;
-    - righe 75–85: `modifica()` copia i dati del corso nel form e lo porta in vista;
-    - righe 88–92: `nuovoCorso()` svuota il form;
-    - righe 94–102: `disattiva()` → `PATCH`, messaggio verde, ricarica la tabella;
-    - righe 104–116: `elimina()` → chiede conferma (`confirm`), poi `DELETE`; se il backend risponde 409 mostra in rosso "Il corso ha assegnazioni collegate...";
-    - righe 119–150: salvataggio con stato di caricamento ("Salvataggio..."), POST o PUT, messaggio di conferma o di errore;
-    - righe 152–160: collega filtri e bottone Annulla, poi carica categorie e corsi.
+    - `creaBottone()` (bottoni della colonna Azioni) è in `auth.js` righe 88–96, condivisa (F9);
+    - righe 65–75: `modifica()` copia i dati del corso nel form e lo porta in vista;
+    - righe 78–82: `nuovoCorso()` svuota il form;
+    - righe 84–92: `disattiva()` → `PATCH`, messaggio verde, ricarica la tabella;
+    - righe 94–106: `elimina()` → chiede conferma (`confirm`), poi `DELETE`; se il backend risponde 409 mostra in rosso "Il corso ha assegnazioni collegate...";
+    - righe 109–140: salvataggio con stato di caricamento ("Salvataggio..."), POST o PUT, messaggio di conferma o di errore;
+    - righe 142–150: collega filtri e bottone Annulla, poi carica categorie e corsi.
   - `web/js/auth.js` righe 66–73: `mostraMessaggio(testo, tipo)` condivisa da tutte le pagine: paragrafo verde o rosso, portato in vista se è fuori schermo.
   - `web/css/style.css` righe 87–127: textarea, caselle di spunta, bottoni grigio (`secondario`) e rosso (`pericolo`), filtri, tabella (con scorrimento orizzontale su schermi piccoli).
 - **Collegato con**: API `/api/categorie` e `/api/corsi` (B10); `proteggiPagina` e menu (F4); `api.js` (F1).
@@ -550,10 +566,10 @@ utenti ◄──────────── assegnazioni ──────�
     - righe 8–13: oggetto `filtri` → le chiavi sono già i nomi dei parametri dell'API, così il ciclo delle righe 45–47 costruisce l'indirizzo da solo;
     - righe 18–38: `caricaMenu()` → con `Promise.all` scarica categorie, corsi e dipendenti **in parallelo**; nel form mette **solo i corsi attivi** (riga 31), nel filtro tutti;
     - righe 41–81: `caricaAssegnazioni()` → caricamento, chiamata con filtri, righe con `textContent`; i bottoni Scadenza e Annulla compaiono solo per assegnazioni "Assegnato" o "Scaduto";
-    - righe 93–107: `cambiaScadenza()` → chiede la nuova data con `prompt`, poi `PATCH /scadenza`;
-    - righe 109–119: `annulla()` → conferma con `confirm`, poi `PATCH /annulla`;
-    - righe 121–147: invio del form → `POST`, messaggio "Corso assegnato" o errore del server (es. scadenza prima dell'assegnazione);
-    - righe 149–157: data di oggi come valore iniziale, filtri collegati, primo caricamento.
+    - righe 83–97: `cambiaScadenza()` → chiede la nuova data con `prompt`, poi `PATCH /scadenza`;
+    - righe 99–109: `annulla()` → conferma con `confirm`, poi `PATCH /annulla`;
+    - righe 111–137: invio del form → `POST`, messaggio "Corso assegnato" o errore del server (es. scadenza prima dell'assegnazione);
+    - righe 139–147: data di oggi come valore iniziale, filtri collegati, primo caricamento.
   - `web/js/auth.js` righe 76–78 `formattaData()` (`2026-12-31` → `31/12/2026`) e righe 81–86 `etichettaStato()` (etichetta colorata dello stato), condivise con le prossime pagine.
   - `web/css/style.css` righe 129–139: colori degli stati (blu Assegnato, verde Completato, rosso Scaduto, grigio Annullato); riga 140: bottoni delle azioni sulla stessa riga.
 - **Collegato con**: API B12, `/api/categorie` e `/api/corsi` (B10); `proteggiPagina` e `mostraMessaggio` (F4, F7).
@@ -563,3 +579,26 @@ utenti ◄──────────── assegnazioni ──────�
   - stato colorato: si legge subito quali corsi sono scaduti;
   - conferma prima di annullare, messaggi verdi e rossi, stato di caricamento (regole frontend della traccia).
 - **Test fatto** (in Chrome, come referente): 16 righe; filtro Luca → 6; Scaduto → 3; Privacy e GDPR → 4; Excel → 3; nel form non compare "Primo soccorso" (non attivo); nuova assegnazione → "Corso assegnato" e 17 righe; Scadenza → "Scadenza aggiornata" (15/05/2027); scadenza 2020 → messaggio rosso; Annulla → stato Annullato e bottoni spariti; scadenza prima dell'assegnazione nel form → messaggio rosso. Assegnazione di prova cancellata.
+
+### F9. Area dipendente "I miei corsi" e riepilogo nella dashboard — 09/12/2026
+- **File / righe**:
+  - `web/miei-corsi.html`
+    - righe 16–21: riquadro del dettaglio (nascosto finché non si clicca "Dettaglio");
+    - righe 23–39: filtri stato, categoria e "Scadenza entro il" (`type="date"`);
+    - righe 41–51: tabella con titolo, categoria, durata, data di assegnazione, scadenza, stato, data di completamento (le colonne chieste dalla traccia).
+  - `web/js/miei-corsi.js`
+    - riga 3: `proteggiPagina("DIPENDENTE")` → il referente viene rimandato alla dashboard;
+    - righe 7–11: filtri con i nomi dei parametri dell'API (`stato`, `categoria_id`, `scadenza_entro`);
+    - righe 21–61: `caricaMieiCorsi()` → chiama la stessa `GET /api/assegnazioni` del referente: è il **backend** che restituisce solo le assegnazioni del dipendente loggato (B12); bottone "Segna completato" solo per "Assegnato" o "Scaduto";
+    - righe 64–74: `mostraDettaglio()` → titolo, descrizione e tutti i dati del corso, con `textContent`;
+    - righe 76–87: `completa()` → conferma, `PATCH /completa`, messaggio verde, tabella aggiornata;
+    - righe 89–99: filtri collegati, bottone Chiudi, primo caricamento.
+  - `web/js/dashboard.js` righe 7–40: `caricaRiepilogo()` → conta le assegnazioni per stato (Completati, Da completare = in corso + scaduti, Di cui scaduti) e mostra le 5 prossime scadenze. Lo **stesso codice** vale per i due ruoli: il dipendente riceve dal backend solo le proprie, il referente tutte (per il referente si aggiunge il nome del dipendente, riga 36).
+  - `web/js/auth.js` righe 88–96: `creaBottone()` spostata qui da `corsi.js` e `assegnazioni.js`: ora la usano tre pagine, una sola copia.
+  - `web/css/style.css` righe 142–153: riquadri del riepilogo (colori presi dalle classi `stato-...`).
+- **Collegato con**: API `GET /api/assegnazioni` e `PATCH /completa` (B12, B13); `formattaData`, `etichettaStato`, `mostraMessaggio`, `creaBottone` in `auth.js`; menu "I miei corsi" (F4).
+- **Perché**:
+  - voci della griglia "Assegnazioni del dipendente" (vede solo le proprie e può filtrarle) e "Completamento e riepilogo personale" (dettaglio, completamento, riepilogo dei corsi completati e da completare);
+  - filtri chiesti dalla traccia per il dipendente: stato, categoria, scadenza;
+  - la dashboard diversa per ruolo migliora anche la voce "Login e accesso per ruolo".
+- **Test fatto** (in Chrome): come Mario → dashboard 5 completati, 4 da completare, 2 scaduti e 2 prossime scadenze; "I miei corsi" 10 righe con le colonne richieste; filtro Scaduto → 2; Sicurezza → 4; scadenza entro 30/09/2026 → 4; Dettaglio → descrizione mostrata; Segna completato su un corso scaduto → messaggio verde e stato Completato; Mario su `assegnazioni.html` e Alvise su `miei-corsi.html` → rimandati alla dashboard; come Alvise → dashboard con i totali (7 / 7 / 3) e i nomi dei dipendenti; corsi e assegnazioni funzionano ancora dopo lo spostamento di `creaBottone`. Dati riportati allo stato del seed.

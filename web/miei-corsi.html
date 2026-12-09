@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>I miei corsi - Academy aziendale</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav id="menu" class="menu"></nav>
+
+  <main class="contenitore">
+    <h1>I miei corsi</h1>
+    <p id="messaggio" class="messaggio" hidden></p>
+
+    <section id="dettaglio" class="scheda" hidden>
+      <h2 id="dettaglio-titolo"></h2>
+      <p id="dettaglio-descrizione"></p>
+      <p id="dettaglio-info"></p>
+      <button type="button" id="bottone-chiudi" class="secondario">Chiudi</button>
+    </section>
+
+    <div class="filtri">
+      <label>Stato
+        <select id="filtro-stato">
+          <option value="">Tutti</option>
+          <option>Assegnato</option>
+          <option>Completato</option>
+          <option>Scaduto</option>
+          <option>Annullato</option>
+        </select>
+      </label>
+      <label>Categoria
+        <select id="filtro-categoria"><option value="">Tutte</option></select>
+      </label>
+      <label>Scadenza entro il
+        <input type="date" id="filtro-scadenza">
+      </label>
+    </div>
+
+    <div class="tabella">
+      <table>
+        <thead>
+          <tr>
+            <th>Titolo</th><th>Categoria</th><th>Durata (ore)</th><th>Assegnato il</th>
+            <th>Scadenza</th><th>Stato</th><th>Completato il</th><th>Azioni</th>
+          </tr>
+        </thead>
+        <tbody id="righe"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/miei-corsi.js"></script>
+</body>
+</html>

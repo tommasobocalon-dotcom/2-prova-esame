@@ -80,16 +80,6 @@ async function caricaAssegnazioni() {
   }
 }
 
-// Crea un bottone della colonna Azioni
-function creaBottone(testo, classe, azione) {
-  const bottone = document.createElement("button");
-  bottone.type = "button";
-  bottone.textContent = testo;
-  bottone.className = classe;
-  bottone.addEventListener("click", azione);
-  return bottone;
-}
-
 async function cambiaScadenza(a) {
   const nuova = prompt(`Nuova scadenza per "${a.titolo}" (formato AAAA-MM-GG)`, a.data_scadenza);
   if (!nuova) return; // annullato dall'utente

@@ -280,6 +280,20 @@
           "409": { "description": "Assegnazione già completata o annullata" }
         }
       }
+    },
+    "/api/assegnazioni/{id}/completa": {
+      "patch": {
+        "tags": ["Assegnazioni"],
+        "summary": "Il dipendente completa una propria assegnazione (anche scaduta)",
+        "parameters": [{ "$ref": "#/components/parameters/idAssegnazione" }],
+        "responses": {
+          "200": { "description": "Assegnazione completata, data di completamento = oggi" },
+          "400": { "description": "Data di assegnazione futura" },
+          "403": { "description": "Solo il dipendente" },
+          "404": { "description": "Assegnazione non trovata o di un altro dipendente" },
+          "409": { "description": "Assegnazione già completata o annullata" }
+        }
+      }
     }
   }
 }

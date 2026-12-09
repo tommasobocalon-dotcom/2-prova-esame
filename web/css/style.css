@@ -138,3 +138,16 @@ td button { margin: 2px 4px 2px 0; padding: 4px 10px; }
 .stato-Scaduto { background: #fdecea; color: var(--errore); }
 .stato-Annullato { background: #eceef1; color: var(--neutro); }
 td:last-child { white-space: nowrap; } /* bottoni delle azioni sulla stessa riga */
+
+.riepilogo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 16px 0 24px;
+}
+.riquadro {
+  flex: 1 1 160px;
+  padding: 16px;
+  border-radius: 8px;
+}
+.riquadro strong { display: block; font-size: 2em; }
