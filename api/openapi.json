@@ -25,7 +25,8 @@
       }
     },
     "parameters": {
-      "idCorso": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" }, "example": 6 }
+      "idCorso": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" }, "example": 6 },
+      "idAssegnazione": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" }, "example": 8 }
     }
   },
   "security": [{ "bearerAuth": [] }],
@@ -183,6 +184,100 @@
           "200": { "description": "Corso disattivato" },
           "403": { "description": "Solo il referente può gestire i corsi" },
           "404": { "description": "Corso non trovato" }
+        }
+      }
+    },
+    "/api/utenti/dipendenti": {
+      "get": {
+        "tags": ["Utenti"],
+        "summary": "Elenco dei dipendenti, senza password (solo referente)",
+        "responses": {
+          "200": { "description": "Lista dei dipendenti" },
+          "401": { "description": "Token mancante o non valido" },
+          "403": { "description": "Solo il referente" }
+        }
+      }
+    },
+    "/api/assegnazioni": {
+      "get": {
+        "tags": ["Assegnazioni"],
+        "summary": "Elenco con filtri: il referente vede tutto, il dipendente solo le proprie",
+        "parameters": [
+          { "name": "stato", "in": "query", "schema": { "type": "string", "enum": ["Assegnato", "Completato", "Scaduto", "Annullato"] } },
+          { "name": "categoria_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "corso_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "dipendente_id", "in": "query", "description": "Ignorato se chi chiama è un dipendente", "schema": { "type": "integer" } },
+          { "name": "scadenza_entro", "in": "query", "description": "Data AAAA-MM-GG", "schema": { "type": "string", "format": "date" } }
+        ],
+        "responses": {
+          "200": { "description": "Assegnazioni con dati di corso, categoria, dipendente e stato calcolato" },
+          "400": { "description": "Filtro non valido" },
+          "401": { "description": "Token mancante o non valido" }
+        }
+      },
+      "post": {
+        "tags": ["Assegnazioni"],
+        "summary": "Assegna un corso attivo a un dipendente (solo referente)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["corso_id", "dipendente_id", "data_scadenza"],
+                "properties": {
+                  "corso_id": { "type": "integer", "example": 6 },
+                  "dipendente_id": { "type": "integer", "example": 3 },
+                  "data_assegnazione": { "type": "string", "format": "date", "description": "Se assente: oggi", "example": "2026-12-09" },
+                  "data_scadenza": { "type": "string", "format": "date", "example": "2027-03-31" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Assegnazione creata con stato Assegnato" },
+          "400": { "description": "Dati mancanti, date non valide, corso non attivo o inesistente, dipendente inesistente" },
+          "403": { "description": "Solo il referente" }
+        }
+      }
+    },
+    "/api/assegnazioni/{id}/scadenza": {
+      "patch": {
+        "tags": ["Assegnazioni"],
+        "summary": "Cambia la scadenza (solo referente)",
+        "parameters": [{ "$ref": "#/components/parameters/idAssegnazione" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["data_scadenza"],
+                "properties": { "data_scadenza": { "type": "string", "format": "date", "example": "2027-03-31" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Scadenza aggiornata" },
+          "400": { "description": "Data non valida o prima della data di assegnazione" },
+          "403": { "description": "Solo il referente" },
+          "404": { "description": "Assegnazione non trovata" },
+          "409": { "description": "Assegnazione già completata o annullata" }
+        }
+      }
+    },
+    "/api/assegnazioni/{id}/annulla": {
+      "patch": {
+        "tags": ["Assegnazioni"],
+        "summary": "Annulla un'assegnazione non completata (solo referente)",
+        "parameters": [{ "$ref": "#/components/parameters/idAssegnazione" }],
+        "responses": {
+          "200": { "description": "Assegnazione annullata" },
+          "403": { "description": "Solo il referente" },
+          "404": { "description": "Assegnazione non trovata" },
+          "409": { "description": "Assegnazione già completata o annullata" }
         }
       }
     }

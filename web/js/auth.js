@@ -71,3 +71,16 @@ function mostraMessaggio(testo, tipo = "successo") {
   messaggio.hidden = false;
   messaggio.scrollIntoView({ behavior: "smooth", block: "nearest" }); // lo porta in vista se è fuori schermo
 }
+
+// Data dal formato del database "2026-12-31" al formato italiano "31/12/2026"
+function formattaData(data) {
+  return data ? data.split("-").reverse().join("/") : "—";
+}
+
+// Etichetta colorata dello stato di un'assegnazione (colori in style.css)
+function etichettaStato(stato) {
+  const etichetta = document.createElement("span");
+  etichetta.className = `stato stato-${stato}`;
+  etichetta.textContent = stato;
+  return etichetta;
+}

@@ -210,15 +210,15 @@ utenti ◄──────────── assegnazioni ──────�
   - riga 10: lettura del JSON nel corpo delle richieste;
   - riga 12: Swagger UI su `/api-docs`;
   - righe 14–17: `/api/health`, verifica che API e database rispondano;
-  - righe 19–21: collegano i router di utenti (B4), categorie e corsi (B10);
-  - righe 23–25: risposta 404 in JSON per le API inesistenti;
-  - righe 27–30: gestione degli errori imprevisti (500), senza mostrare dettagli interni.
+  - righe 19–22: collegano i router di utenti (B4), categorie e corsi (B10), assegnazioni (B12);
+  - righe 24–26: risposta 404 in JSON per le API inesistenti;
+  - righe 28–31: gestione degli errori imprevisti (500), senza mostrare dettagli interni.
 - **Collegato con**: `api/openapi.json` (Swagger), `api/src/db.js`, `CORS_ORIGIN` da `.env`.
 - **Perché**: frontend e backend sono su porte diverse (8080 e 3000), quindi senza CORS il browser blocca le chiamate. Swagger è lo strumento di test delle API richiesto dalla traccia.
 
 ### B3. Connessione al database — 09/12/2026
-- **File / righe**: `api/src/db.js` righe 1–3
-- **Cosa**: crea un `Pool` di connessioni PostgreSQL con `DATABASE_URL`.
+- **File / righe**: `api/src/db.js` righe 1–6
+- **Cosa**: crea un `Pool` di connessioni PostgreSQL con `DATABASE_URL` (riga 6). Riga 4: le colonne `DATE` arrivano come testo `"2026-12-31"` (vedi B12).
 - **Collegato con**: `docker-compose.yml` riga 31; usato da `app.js` e in futuro da tutte le route.
 - **Perché**: un pool riusa le connessioni invece di aprirne una nuova a ogni richiesta. Non usiamo un ORM: le query SQL scritte a mano sono più semplici da spiegare.
 
@@ -230,7 +230,7 @@ utenti ◄──────────── assegnazioni ──────�
 - **Collegato con**: `app.js` (montaggio), in futuro tutte le route useranno `auth.js`.
 - **Perché**:
   - un file per risorsa: tutto ciò che riguarda gli utenti si trova in `routes/utenti.js`;
-  - le righe 19–21 devono stare **prima** del 404 (righe 23–25): `app.use('/api', ...)` cattura tutto ciò che inizia con `/api`, ed Express controlla le righe dall'alto in basso. Se il router fosse sotto, non verrebbe mai raggiunto.
+  - le righe 19–22 devono stare **prima** del 404 (righe 24–26): `app.use('/api', ...)` cattura tutto ciò che inizia con `/api`, ed Express controlla le righe dall'alto in basso. Se il router fosse sotto, non verrebbe mai raggiunto.
 
 ### B5. Login `POST /api/utenti/login` — 09/12/2026
 - **File / righe**: `api/src/routes/utenti.js`
@@ -297,13 +297,13 @@ utenti ◄──────────── assegnazioni ──────�
 
 ### B8. Swagger: login e `/me` in `openapi.json` — 09/12/2026
 - **File / righe**: `api/openapi.json`
-  - riga 31: `"security": [{ "bearerAuth": [] }]` (già presente) → di default **tutti** gli endpoint chiedono il token;
-  - righe 41–67: `POST /api/utenti/login`;
-    - riga 43 `"tags": ["Utenti"]` → in Swagger raggruppa gli endpoint degli utenti;
-    - riga 45 `"security": []` → toglie l'obbligo del token solo per il login (il token si ottiene proprio facendo il login);
-    - righe 46–60 `requestBody` → JSON con `email` e `password` obbligatori; gli `example` precompilano le credenziali del referente del seed;
-    - righe 61–65 → risposte 200, 400, 401;
-  - righe 98–108: `GET /api/utenti/me` (spostato in basso da B9, che ha aggiunto la registrazione alle righe 68–97); non ha `"security"`, quindi eredita il token obbligatorio della riga 31; risposte 200, 401, 404.
+  - riga 32: `"security": [{ "bearerAuth": [] }]` (già presente) → di default **tutti** gli endpoint chiedono il token;
+  - righe 42–68: `POST /api/utenti/login`;
+    - riga 44 `"tags": ["Utenti"]` → in Swagger raggruppa gli endpoint degli utenti;
+    - riga 46 `"security": []` → toglie l'obbligo del token solo per il login (il token si ottiene proprio facendo il login);
+    - righe 47–61 `requestBody` → JSON con `email` e `password` obbligatori; gli `example` precompilano le credenziali del referente del seed;
+    - righe 62–66 → risposte 200, 400, 401;
+  - righe 99–109: `GET /api/utenti/me` (spostato in basso da B9, che ha aggiunto la registrazione alle righe 69–98); non ha `"security"`, quindi eredita il token obbligatorio della riga 32; risposte 200, 401, 404.
 - **Collegato con**: `api/src/app.js` righe 4 e 12 (legge il file e lo mostra su `/api-docs`); gli status documentati sono gli stessi di `api/src/routes/utenti.js` (login: righe 15, 26, 36; `/me`: righe 56, 59) e di `api/src/auth.js` (401, righe 14–16 e 23–25); credenziali di esempio da `db/seed.sql` riga 20.
 - **Perché**:
   - la traccia chiede uno strumento di test delle API (Swagger/OpenAPI preferito);
@@ -324,8 +324,8 @@ utenti ◄──────────── assegnazioni ──────�
   - righe 83–88: `INSERT ... RETURNING` con segnaposto `$1...$5`: inserisce e restituisce i dati creati **senza password**;
   - riga 89: **201** = risorsa creata;
   - righe 90–96: se PostgreSQL risponde con il codice `23505` (violazione di `UNIQUE`) l'email esiste già → **409**; ogni altro errore va al gestore 500 di `app.js`.
-  - `api/openapi.json` righe 68–97: endpoint in Swagger, pubblico (`"security": []`), con `"enum"` sul ruolo (menu a tendina con i soli due valori).
-- **Collegato con**: tabella `utenti` (DB1: `email UNIQUE`, `CHECK` sul ruolo); login (B5), che con `bcrypt.compare` confronta la password con l'hash creato qui; pagina `registrazione.html` (F6); gestore errori di `app.js` righe 27–30.
+  - `api/openapi.json` righe 69–98: endpoint in Swagger, pubblico (`"security": []`), con `"enum"` sul ruolo (menu a tendina con i soli due valori).
+- **Collegato con**: tabella `utenti` (DB1: `email UNIQUE`, `CHECK` sul ruolo); login (B5), che con `bcrypt.compare` confronta la password con l'hash creato qui; pagina `registrazione.html` (F6); gestore errori di `app.js` righe 28–31.
 - **Perché**:
   - voce "Registrazione utente" della griglia: la scelta del ruolo è ammessa per semplificare il test;
   - la traccia ammette come API pubbliche solo login e registrazione;
@@ -348,7 +348,7 @@ utenti ◄──────────── assegnazioni ──────�
     - righe 139–148: `PATCH /:id/disattiva` → `attivo = FALSE`; il corso resta nel catalogo;
     - righe 151–167: `DELETE /:id` → **204** se eliminato, **404** se non esiste; se il corso ha assegnazioni PostgreSQL blocca il `DELETE` con il codice `23503` e noi rispondiamo **409** con un messaggio che suggerisce di disattivarlo.
   - `api/src/app.js` righe 20–21: montaggio di `/api/categorie` e `/api/corsi`.
-  - `api/openapi.json`: righe 13–25 schema `Corso` (riusato da POST e PUT con `$ref`), righe 27–29 parametro `idCorso`, righe 109–188 endpoint di categorie e corsi.
+  - `api/openapi.json`: righe 13–25 schema `Corso` (riusato da POST e PUT con `$ref`), righe 27–30 parametri `idCorso` e `idAssegnazione`, righe 110–189 endpoint di categorie e corsi.
 - **Collegato con**: tabelle `corsi` e `categorie` (DB2, DB3); chiave esterna `assegnazioni.corso_id` (DB4), che fa scattare il 409; middleware `autenticazione` e `richiediRuolo` (B6, B7); pagina `corsi.html` (F7).
 - **Perché**:
   - voci della griglia "Gestione catalogo corsi" e "Disattivazione ed eliminazione corso";
@@ -361,12 +361,45 @@ utenti ◄──────────── assegnazioni ──────�
 ### B11. Correzione: login e registrazione senza corpo o con tipi sbagliati — 09/12/2026
 - **File / righe**: `api/src/routes/utenti.js` riga 12 (login) e riga 66 (registrazione): `req.body ?? {}`; riga 14: controllo `typeof` su email e password del login.
 - **Cosa**: una richiesta senza JSON, o con la password come numero, ora riceve **400** con messaggio leggibile invece di **500**.
-- **Collegato con**: B5 (login), B9 (registrazione); gestore 500 di `app.js` righe 27–30, che ora non viene più raggiunto in questi casi.
+- **Collegato con**: B5 (login), B9 (registrazione); gestore 500 di `app.js` righe 28–31, che ora non viene più raggiunto in questi casi.
 - **Perché**:
   - in Express 5 `req.body` resta `undefined` quando non arriva un corpo JSON: `const { email } = undefined` va in errore;
   - `bcrypt.compare` accetta solo testo: con un numero va in errore;
   - la traccia chiede errori di validazione **400** con messaggio leggibile; l'esaminatore può provare l'API da Swagger o Postman anche con dati sbagliati.
 - **Test fatto** (nel container): login e registrazione senza corpo → 400; login con password numerica → 400; login senza password → 400; login corretto → 200; password sbagliata → 401.
+
+### B12. Assegnazioni (API) ed elenco dipendenti — 09/12/2026
+- **File / righe**:
+  - `api/src/db.js` riga 4: `types.setTypeParser(1082, ...)` → le colonne `DATE` arrivano come testo `"2026-12-31"`. Senza, `pg` le trasforma in date JavaScript con ora e fuso orario (`"2026-12-31T00:00:00.000Z"`), scomode da confrontare e mostrare.
+  - `api/src/routes/utenti.js` righe 99–105: `GET /api/utenti/dipendenti` (solo referente) → id, nome, cognome, email dei dipendenti, **mai** la password; serve ai menu a tendina.
+  - `api/src/routes/assegnazioni.js`:
+    - riga 9: `router.use(autenticazione)` → tutte le route richiedono il login; `richiediRuolo("REFERENTE")` è aggiunto solo sulle route di gestione;
+    - riga 11: `STATI` → i soli 4 stati ammessi;
+    - riga 14: `isData()` → controlla il formato `AAAA-MM-GG`;
+    - righe 17–22: `router.param("id")` → id non numerico → 400;
+    - righe 26–89: `GET /api/assegnazioni` con filtri `stato`, `categoria_id`, `corso_id`, `dipendente_id`, `scadenza_entro`:
+      - righe 32–35: `aggiungi()` mette insieme condizione e segnaposto (`$1`, `$2`...);
+      - righe 39–46: **controllo di proprietà** → se chi chiama è un dipendente, il filtro `a.dipendente_id = <id dal token>` è sempre presente e il parametro `dipendente_id` viene ignorato: un dipendente non può vedere le assegnazioni di altri nemmeno cambiando l'indirizzo;
+      - righe 48–53: stato fuori dai 4 ammessi → 400; il filtro usa `stato_effettivo`, quindi "Scaduto" funziona;
+      - righe 76–87: la query legge dalla view `v_assegnazioni` (DB5) e unisce corso, categoria e dipendente con `JOIN`; lo stato restituito è quello **calcolato**;
+    - righe 92–137: `POST` (solo referente):
+      - riga 95: data di assegnazione predefinita = oggi;
+      - righe 97–106: corso e dipendente obbligatori, date nel formato giusto, scadenza non prima dell'assegnazione → altrimenti 400 (con `AAAA-MM-GG` il confronto tra testi equivale a quello tra date);
+      - righe 109–115: **corso non attivo → 400** "Il corso non è attivo: non si può assegnare";
+      - righe 117–120: il dipendente deve esistere e avere ruolo `DIPENDENTE`;
+      - righe 122–136: `INSERT` con stato `Assegnato`, **201**; data inesistente (es. 30 febbraio, codice `22008`) → 400;
+    - righe 141–147: `nonModificabile()` → quando un `UPDATE` non trova righe: **404** se l'assegnazione non esiste, **409** se è già completata o annullata;
+    - righe 150–178: `PATCH /:id/scadenza` (solo referente): aggiorna solo se `stato = 'Assegnato'` (nel DB anche gli scaduti sono "Assegnato"); scadenza prima dell'assegnazione → il `CHECK` del DB dà il codice `23514` → 400;
+    - righe 181–192: `PATCH /:id/annulla` (solo referente): `stato = 'Annullato'` solo se era `Assegnato`, altrimenti 404/409.
+  - `api/src/app.js` riga 22: montaggio di `/api/assegnazioni`.
+  - `api/openapi.json` riga 29 parametro `idAssegnazione`; righe 190–284: `GET /api/utenti/dipendenti` e gli endpoint delle assegnazioni.
+- **Collegato con**: tabella `assegnazioni` e view `v_assegnazioni` (DB4, DB5); `corsi.attivo` (DB3); middleware B6/B7; pagina `assegnazioni.html` (F8); la stessa `GET` servirà alla pagina "I miei corsi" del dipendente.
+- **Perché**:
+  - voci della griglia "Gestione delle assegnazioni" (assegnazione, scadenza, annullamento nei casi consentiti) ed "Elenco assegnazioni e filtri" (dipendente, corso, categoria, stato);
+  - regole della traccia: solo il referente gestisce le assegnazioni; il dipendente vede **solo** le proprie; corso non attivo non usabile per nuove assegnazioni; `DataScadenza >= DataAssegnazione`; stati solo nell'insieme previsto; "Scaduto" calcolato in modo coerente (dalla view, mai scritto a mano);
+  - le regole sono **nel backend**: anche chiamando l'API da Swagger un dipendente riceve 403 o vede solo le sue righe;
+  - `WHERE ... AND stato = 'Assegnato'` nell'`UPDATE`: controllo e modifica in una sola query, non si può annullare un corso già completato.
+- **Test fatto** (nel container): senza token 401; referente 16 righe; Mario 10 righe (solo sue) anche chiedendo `dipendente_id=3`; filtri dipendente, stato Scaduto (3), categoria+corso, scadenza entro; stato `Pippo` 400; dipendenti 200, da dipendente 403. Creazione 201; corso non attivo, corso inesistente, referente come dipendente, senza corso, senza scadenza, scadenza prima, 30 febbraio, senza body → 400; creazione da dipendente 403. Scadenza 200; scadenza prima dell'assegnazione 400; da dipendente 403. Annulla 200; di nuovo 409; scadenza su annullata 409; annulla completata 409; id 9999 404; id `abc` 400. Assegnazioni di prova cancellate.
 
 ---
 
@@ -505,3 +538,28 @@ utenti ◄──────────── assegnazioni ──────�
   - la traccia chiede caricamento, errore e conferma nelle azioni principali e un messaggio chiaro per le operazioni non consentite (il 409);
   - tabella e filtri in alto, form sotto: il catalogo si vede subito.
 - **Test fatto** (in Chrome, come referente): tabella con 6 corsi; filtro "Non attivi" → solo Primo soccorso; filtro Sicurezza → 2 corsi; creazione → "Corso creato"; Modifica → form compilato, salvataggio → riga aggiornata (obbligatorio Sì); Disattiva → messaggio verde; Elimina "Formazione antincendio" → messaggio rosso del 409; Elimina corso nuovo → eliminato. Corso di prova cancellato a fine test.
+
+### F8. Pagina assegnazioni (referente) — 09/12/2026
+- **File / righe**:
+  - `web/assegnazioni.html`
+    - righe 16–35: filtri stato, categoria, corso, dipendente;
+    - righe 37–47: tabella (dipendente, corso, categoria, date, stato, azioni);
+    - righe 49–69: form "Nuova assegnazione": dipendente, corso (solo attivi), data di assegnazione e scadenza con `type="date"` (calendario del browser, invia `AAAA-MM-GG`).
+  - `web/js/assegnazioni.js`
+    - riga 3: `proteggiPagina("REFERENTE")`;
+    - righe 8–13: oggetto `filtri` → le chiavi sono già i nomi dei parametri dell'API, così il ciclo delle righe 45–47 costruisce l'indirizzo da solo;
+    - righe 18–38: `caricaMenu()` → con `Promise.all` scarica categorie, corsi e dipendenti **in parallelo**; nel form mette **solo i corsi attivi** (riga 31), nel filtro tutti;
+    - righe 41–81: `caricaAssegnazioni()` → caricamento, chiamata con filtri, righe con `textContent`; i bottoni Scadenza e Annulla compaiono solo per assegnazioni "Assegnato" o "Scaduto";
+    - righe 93–107: `cambiaScadenza()` → chiede la nuova data con `prompt`, poi `PATCH /scadenza`;
+    - righe 109–119: `annulla()` → conferma con `confirm`, poi `PATCH /annulla`;
+    - righe 121–147: invio del form → `POST`, messaggio "Corso assegnato" o errore del server (es. scadenza prima dell'assegnazione);
+    - righe 149–157: data di oggi come valore iniziale, filtri collegati, primo caricamento.
+  - `web/js/auth.js` righe 76–78 `formattaData()` (`2026-12-31` → `31/12/2026`) e righe 81–86 `etichettaStato()` (etichetta colorata dello stato), condivise con le prossime pagine.
+  - `web/css/style.css` righe 129–139: colori degli stati (blu Assegnato, verde Completato, rosso Scaduto, grigio Annullato); riga 140: bottoni delle azioni sulla stessa riga.
+- **Collegato con**: API B12, `/api/categorie` e `/api/corsi` (B10); `proteggiPagina` e `mostraMessaggio` (F4, F7).
+- **Perché**:
+  - voci della griglia "Gestione delle assegnazioni" ed "Elenco assegnazioni e filtri"; filtri richiesti dalla traccia per il referente: stato, categoria, corso, dipendente;
+  - "corso non attivo non usabile né in UI né in API": nel form non compare (UI) e il backend lo rifiuta comunque (API, B12);
+  - stato colorato: si legge subito quali corsi sono scaduti;
+  - conferma prima di annullare, messaggi verdi e rossi, stato di caricamento (regole frontend della traccia).
+- **Test fatto** (in Chrome, come referente): 16 righe; filtro Luca → 6; Scaduto → 3; Privacy e GDPR → 4; Excel → 3; nel form non compare "Primo soccorso" (non attivo); nuova assegnazione → "Corso assegnato" e 17 righe; Scadenza → "Scadenza aggiornata" (15/05/2027); scadenza 2020 → messaggio rosso; Annulla → stato Annullato e bottoni spariti; scadenza prima dell'assegnazione nel form → messaggio rosso. Assegnazione di prova cancellata.

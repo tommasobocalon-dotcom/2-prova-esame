@@ -4,7 +4,7 @@ const router = express.Router();
 const bcrypt = require("bcryptjs"); // per confrontare la password con l'hash
 const jwt = require("jsonwebtoken"); // per creare il token
 const pool = require("../db"); // connessione al database i due punti significano sali di una cartella per prendere db.js
-const { autenticazione } = require("../auth");
+const { autenticazione, richiediRuolo } = require("../auth");
 
 // Endpoint degli utenti: login, me, elenco, registrazione.
 // Montato in app.js su /api/utenti, quindi '/login' qui diventa '/api/utenti/login'.
@@ -94,6 +94,14 @@ router.post("/register", async (req, res) => {
     }
     throw err; // altri errori: li gestisce app.js con un 500
   }
+});
+
+// Elenco dei dipendenti (senza password): serve al referente per assegnare i corsi e filtrare
+router.get("/dipendenti", autenticazione, richiediRuolo("REFERENTE"), async (req, res) => {
+  const { rows } = await pool.query(
+    "SELECT id, nome, cognome, email FROM utenti WHERE ruolo = 'DIPENDENTE' ORDER BY cognome, nome",
+  );
+  res.json(rows);
 });
 
 module.exports = router;

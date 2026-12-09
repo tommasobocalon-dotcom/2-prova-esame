@@ -19,6 +19,7 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/utenti', require('./routes/utenti'));
 app.use('/api/categorie', require('./routes/categorie'));
 app.use('/api/corsi', require('./routes/corsi'));
+app.use('/api/assegnazioni', require('./routes/assegnazioni'));
 
 app.use('/api', (req, res) => {
   res.status(404).json({ errore: 'Risorsa non trovata' });

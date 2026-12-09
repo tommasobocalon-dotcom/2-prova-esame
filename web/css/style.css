@@ -125,3 +125,16 @@ th { background: #eef1f6; }
 td button { margin: 2px 4px 2px 0; padding: 4px 10px; }
 
 .tabella + .scheda { margin-top: 24px; }
+
+.stato {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.stato-Assegnato { background: #e3edfb; color: var(--info); }
+.stato-Completato { background: #e6f4ea; color: var(--successo); }
+.stato-Scaduto { background: #fdecea; color: var(--errore); }
+.stato-Annullato { background: #eceef1; color: var(--neutro); }
+td:last-child { white-space: nowrap; } /* bottoni delle azioni sulla stessa riga */
