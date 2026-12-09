@@ -164,14 +164,20 @@ utenti ◄──────────── assegnazioni ──────�
 - **Collegato con**: `docker-compose.yml` righe 17–18 (gli script montati in `/docker-entrypoint-initdb.d`).
 - **Perché**: gli script di avvio di PostgreSQL girano **solo a volume vuoto**. Ogni volta che cambiano `schema.sql` o `seed.sql` bisogna rifare `down -v` + `up` (cancella i dati del DB).
 
-### DB7. Dati di prova `seed.sql` (in corso) — 09/12/2026
+### DB7. Dati di prova `seed.sql` — 09/12/2026
 - **File / righe**: `db/seed.sql`
   - righe 1–8: intestazione; tutti gli utenti di prova hanno password `Password123!`;
-  - riga 10 `BEGIN;` e riga 50 `COMMIT;` → tutto il seed è una **transazione**: o entra tutto o niente;
+  - riga 10 `BEGIN;` e riga 72 `COMMIT;` → tutto il seed è una **transazione**: o entra tutto o niente;
   - riga 13 `TRUNCATE ... RESTART IDENTITY CASCADE` → svuota le tabelle e fa ripartire gli id da 1, così il seed si può rieseguire;
   - righe 19–21: 2 utenti di test → Alvise Marchi (`REFERENTE`, id 1) e Mario Rossi (`DIPENDENTE`, id 2);
   - righe 28–33: le 5 categorie (Sicurezza, Privacy e GDPR, Soft skill, Informatica, Qualità), con id da 1 a 5;
-  - righe 35–47: 6 corsi, uno per categoria più un secondo di Sicurezza. "Primo soccorso aziendale" (riga 43) ha `attivo = FALSE`; 3 corsi obbligatori e 3 no; durate da 1,5 a 8 ore.
+  - righe 35–47: 6 corsi, uno per categoria più un secondo di Sicurezza. "Primo soccorso aziendale" (riga 43) ha `attivo = FALSE`; 3 corsi obbligatori e 3 no; durate da 1,5 a 8 ore;
+  - righe 49–69: 10 assegnazioni, tutte a Mario Rossi (id 2), da luglio a dicembre 2026:
+    - 5 `Completato` con data di completamento, 1 `Annullato`;
+    - 2 `Assegnato` con scadenza passata (righe 64 e 66) → la view le mostra `Scaduto`;
+    - 2 `Assegnato` con scadenza futura;
+    - "Primo soccorso" (corso non attivo) ha un'assegnazione completata ad agosto, fatta prima della disattivazione;
+    - "Norme ISO 9001" non ha assegnazioni: è l'unico corso eliminabile.
 - **Collegato con**: tabelle di `db/schema.sql`; `docker-compose.yml` riga 18 lo esegue dopo lo schema. Nei corsi, `categoria_id` usa gli id delle categorie delle righe 28–33 (l'ordine di inserimento decide l'id).
 - **Perché**:
   - la traccia chiede dati iniziali realistici e le credenziali degli utenti di test;
@@ -179,8 +185,12 @@ utenti ◄──────────── assegnazioni ──────�
   - ogni `INSERT` finisce con `;`, altrimenti PostgreSQL legge l'istruzione successiva come parte della stessa;
   - corso non attivo: serve a provare la regola "un corso non attivo non può essere usato per nuove assegnazioni";
   - corsi in tutte le categorie, obbligatori e non: servono a provare filtri e statistiche;
-  - un solo dipendente (scelta fatta per semplicità); per provare che un dipendente non vede le assegnazioni di un altro basta aggiungerne un secondo.
-- **Da completare**: assegnazioni.
+  - un solo dipendente (scelta fatta per semplicità); per provare che un dipendente non vede le assegnazioni di un altro basta aggiungerne un secondo;
+  - assegnazioni in tutti gli stati: servono a provare filtri per stato e la view dello "Scaduto";
+  - mesi e categorie diversi: le statistiche per mese e categoria hanno dati da mostrare (luglio–dicembre, 4 categorie su 5: manca Qualità, perché il suo unico corso non ha assegnazioni);
+  - un corso con assegnazioni e uno senza: servono a provare la regola "un corso non può essere eliminato se ha assegnazioni collegate";
+  - lo stato salvato per gli scaduti è `Assegnato`: lo "Scaduto" lo calcola la view (DB5), non si scrive a mano.
+- **Test fatto**: seed eseguito in una transazione annullata. Risultano 2 utenti, 5 categorie, 6 corsi, 10 assegnazioni; la view mostra 2 `Scaduto`; l'anteprima delle statistiche dà 9 righe mese × categoria; l'unico corso senza assegnazioni è "Norme ISO 9001".
 
 ---
 

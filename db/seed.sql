@@ -46,5 +46,27 @@ INSERT INTO corsi (titolo, descrizione, categoria_id, durata_ore, obbligatorio, 
     ('Excel avanzato', 'Tabelle pivot, funzioni di ricerca e grafici', 4, 1.5, FALSE, TRUE),
     ('Norme ISO 9001', 'Introduzione al sistema di gestione della qualità', 5, 3, FALSE, TRUE);
 
+-- ---------------------------------------------------------------------
+-- Assegnazioni (tutte al dipendente Mario Rossi, id 2)
+-- corso_id: 1 Antincendio, 2 Primo soccorso (non attivo), 3 GDPR,
+--           4 Comunicazione, 5 Excel, 6 ISO 9001
+-- - da luglio a dicembre 2026, per le statistiche per mese
+-- - le "Assegnato" con scadenza passata la view le mostra come "Scaduto"
+-- - "Primo soccorso" ha un'assegnazione fatta prima che il corso fosse disattivato
+-- - "Norme ISO 9001" non ha assegnazioni: è l'unico corso eliminabile
+-- ---------------------------------------------------------------------
+
+INSERT INTO assegnazioni (corso_id, dipendente_id, data_assegnazione, data_scadenza, stato, data_completamento) VALUES
+    (1, 2, '2026-07-01', '2026-07-31', 'Completato', '2026-07-20'),
+    (3, 2, '2026-07-10', '2026-08-10', 'Completato', '2026-08-05'),
+    (2, 2, '2026-08-03', '2026-09-03', 'Completato', '2026-08-28'),
+    (4, 2, '2026-08-20', '2026-09-30', 'Annullato',  NULL),
+    (5, 2, '2026-09-15', '2026-10-31', 'Assegnato',  NULL),          -- scaduto
+    (1, 2, '2026-10-05', '2026-11-15', 'Completato', '2026-11-10'),
+    (3, 2, '2026-10-20', '2026-11-30', 'Assegnato',  NULL),          -- scaduto
+    (4, 2, '2026-11-10', '2027-01-31', 'Assegnato',  NULL),
+    (5, 2, '2026-12-01', '2027-02-28', 'Assegnato',  NULL),
+    (1, 2, '2026-12-02', '2026-12-31', 'Completato', '2026-12-05');
+
 
 COMMIT;
