@@ -48,6 +48,36 @@
         }
       }
     },
+    "/api/utenti/register": {
+      "post": {
+        "tags": ["Utenti"],
+        "summary": "Registrazione di un nuovo utente (con scelta del ruolo)",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["nome", "cognome", "email", "password", "ruolo"],
+                "properties": {
+                  "nome": { "type": "string", "example": "Giulia" },
+                  "cognome": { "type": "string", "example": "Bianchi" },
+                  "email": { "type": "string", "example": "giulia.bianchi@gmail.example" },
+                  "password": { "type": "string", "example": "Password123!" },
+                  "ruolo": { "type": "string", "enum": ["DIPENDENTE", "REFERENTE"], "example": "DIPENDENTE" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Utente creato (senza password)" },
+          "400": { "description": "Campi mancanti o ruolo non valido" },
+          "409": { "description": "Email già registrata" }
+        }
+      }
+    },
     "/api/utenti/me": {
       "get": {
         "tags": ["Utenti"],

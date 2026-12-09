@@ -222,7 +222,7 @@ utenti ◄──────────── assegnazioni ──────�
 
 ### B4. Router degli utenti e file dei middleware — 09/12/2026
 - **File / righe**:
-  - `api/src/routes/utenti.js` righe 1–3 e 61: crea un `express.Router()` (un "mini-app" dove registrare gli endpoint degli utenti) e lo esporta;
+  - `api/src/routes/utenti.js` righe 1–3 e 99: crea un `express.Router()` (un "mini-app" dove registrare gli endpoint degli utenti) e lo esporta;
   - `api/src/app.js` riga 19: `app.use('/api/utenti', require('./routes/utenti'))` → tutte le richieste che iniziano con `/api/utenti` passano a quel file;
   - `api/src/auth.js`: contiene i middleware `autenticazione` (vedi B6) e `richiediRuolo` (vedi B7).
 - **Collegato con**: `app.js` (montaggio), in futuro tutte le route useranno `auth.js`.
@@ -300,7 +300,7 @@ utenti ◄──────────── assegnazioni ──────�
     - riga 28 `"security": []` → toglie l'obbligo del token solo per il login (il token si ottiene proprio facendo il login);
     - righe 29–43 `requestBody` → JSON con `email` e `password` obbligatori; gli `example` precompilano le credenziali del referente del seed;
     - righe 44–48 → risposte 200, 400, 401;
-  - righe 51–61: `GET /api/utenti/me`; non ha `"security"`, quindi eredita il token obbligatorio della riga 14; risposte 200, 401, 404.
+  - righe 81–91: `GET /api/utenti/me` (spostato in basso da B9, che ha aggiunto la registrazione alle righe 51–80); non ha `"security"`, quindi eredita il token obbligatorio della riga 14; risposte 200, 401, 404.
 - **Collegato con**: `api/src/app.js` righe 4 e 12 (legge il file e lo mostra su `/api-docs`); gli status documentati sono gli stessi di `api/src/routes/utenti.js` (login: righe 15, 26, 36; `/me`: righe 56, 59) e di `api/src/auth.js` (401, righe 14–16 e 23–25); credenziali di esempio da `db/seed.sql` riga 20.
 - **Perché**:
   - la traccia chiede uno strumento di test delle API (Swagger/OpenAPI preferito);
@@ -309,6 +309,26 @@ utenti ◄──────────── assegnazioni ──────�
   - il file viene copiato nell'immagine Docker: dopo ogni modifica serve `docker compose up -d --build api`.
 - **Come provarlo**: http://localhost:3000/api-docs → login "Try it out" → "Execute" → copia il `token` → **Authorize** (incolla il token, senza scrivere "Bearer") → `/me` risponde 200; dopo "Logout" risponde 401.
 - **Test fatto**: JSON valido; API ricostruita; Swagger mostra `/api/health`, `/api/utenti/login`, `/api/utenti/me`.
+
+### B9. Registrazione `POST /api/utenti/register` — 09/12/2026
+- **File / righe**: `api/src/routes/utenti.js`
+  - riga 62: `vuoto(valore)` → piccola funzione riusata 4 volte: vero se il campo manca, non è testo (`typeof`) o contiene solo spazi (`trim()`);
+  - riga 65: `router.post("/register", ...)` **senza** `autenticazione`: chi si registra non ha ancora un account;
+  - righe 68–72: nome, cognome, email o password mancanti → **400**;
+  - righe 74–78: ruolo diverso da `DIPENDENTE` / `REFERENTE` → **400**;
+  - riga 80: `bcrypt.hash(password, 10)` → salva solo l'hash, mai la password in chiaro (10 = costo, lo stesso del seed);
+  - righe 83–88: `INSERT ... RETURNING` con segnaposto `$1...$5`: inserisce e restituisce i dati creati **senza password**;
+  - riga 89: **201** = risorsa creata;
+  - righe 90–96: se PostgreSQL risponde con il codice `23505` (violazione di `UNIQUE`) l'email esiste già → **409**; ogni altro errore va al gestore 500 di `app.js`.
+  - `api/openapi.json` righe 51–80: endpoint in Swagger, pubblico (`"security": []`), con `"enum"` sul ruolo (menu a tendina con i soli due valori).
+- **Collegato con**: tabella `utenti` (DB1: `email UNIQUE`, `CHECK` sul ruolo); login (B5), che con `bcrypt.compare` confronta la password con l'hash creato qui; pagina `registrazione.html` (F6); gestore errori di `app.js` righe 25–28.
+- **Perché**:
+  - voce "Registrazione utente" della griglia: la scelta del ruolo è ammessa per semplificare il test;
+  - la traccia ammette come API pubbliche solo login e registrazione;
+  - validazioni lato server richieste: email obbligatoria e univoca, password non vuota, errori 400 con messaggio leggibile; i `required` dell'HTML si possono aggirare (es. da Swagger);
+  - 409 usando il vincolo del DB invece di una `SELECT` prima dell'insert: se due persone si registrano nello stesso istante con la stessa email, il DB le blocca comunque;
+  - `typeof` nel controllo: senza, un nome numerico farebbe fallire `.trim()` con un 500 invece di un 400.
+- **Test fatto** (nel container): dati validi → 201 senza password; stessa email → 409; ruolo `ADMIN` → 400; nome di soli spazi → 400; nome numerico → 400; login con il nuovo utente → 200; nel DB la password inizia con `$2b$10$` (hash bcrypt). Utenti di prova cancellati dopo il test.
 
 ---
 
@@ -400,3 +420,23 @@ utenti ◄──────────── assegnazioni ──────�
   - `&& token`: al login non c'è ancora un token, quindi lì il 401 resta il messaggio "Email o password non corretti" e la pagina non si ricarica;
   - più avanti nella dashboard del dipendente aggiungeremo il riepilogo dei corsi completati e da completare (voce della griglia).
 - **Test fatto** (in Chrome): login referente → menu Dashboard, Corsi, Assegnazioni, Statistiche, "Ciao, Alvise"; Esci → login con `localStorage` vuoto; login dipendente → menu Dashboard, I miei corsi, "Ciao, Mario"; token falso + chiamata API → 401 → ritorno al login; `/dashboard.html` senza login → rimanda a `/`.
+
+### F6. Pagina di registrazione — 09/12/2026
+- **File / righe**:
+  - `web/registrazione.html`
+    - righe 13–38: form con nome, cognome, email, password (`autocomplete="new-password"`: il browser può proporre una password nuova) e ruolo;
+    - righe 29–32: `<select>` del ruolo: il `value` (`DIPENDENTE`) è inviato al backend, il testo (`Dipendente`) è quello che vede l'utente;
+    - riga 37: link per tornare al login;
+    - stesse classi del login (`login`, `scheda`): nessun CSS nuovo.
+  - `web/js/registrazione.js`
+    - riga 8: `preventDefault()` → niente ricaricamento, i dati partono con `fetch`;
+    - righe 11–13: stato di caricamento sul bottone;
+    - righe 16–25: `POST /api/utenti/register`;
+    - riga 27: `form.reset()` svuota il form dopo il successo;
+    - righe 28–29: messaggio **verde** con link al login (`innerHTML` sicuro: il testo è scritto da noi);
+    - righe 30–33: messaggio **rosso** con l'errore del server (`textContent`: il testo arriva dal server);
+    - righe 34–38: `finally` mostra il messaggio e riabilita il bottone.
+  - `web/index.html` riga 25: link "Registrati" sotto il form di login.
+- **Collegato con**: backend `POST /api/utenti/register` (B9); `web/js/api.js` (chiamata ed errori); `web/index.html` (link di andata e ritorno).
+- **Perché**: voce "Registrazione utente" della griglia; la traccia chiede conferma ed errore visibili nelle azioni principali.
+- **Test fatto** (in Chrome): dal login il link porta alla registrazione; registrazione valida → messaggio verde e form svuotato; stessa email → messaggio rosso "Email già registrata".

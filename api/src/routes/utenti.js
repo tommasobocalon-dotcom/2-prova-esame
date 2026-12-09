@@ -58,4 +58,42 @@ router.get("/me", autenticazione, async (req, res) => {
 
   res.json(rows[0]);
 });
+// true se il valore manca, non è testo o contiene solo spazi
+const vuoto = (valore) => typeof valore !== "string" || valore.trim() === "";
+
+// Registrazione pubblica: per semplificare il test la traccia ammette la scelta del ruolo
+router.post("/register", async (req, res) => {
+  const { nome, cognome, email, password, ruolo } = req.body;
+
+  if (vuoto(nome) || vuoto(cognome) || vuoto(email) || vuoto(password)) {
+    return res
+      .status(400)
+      .json({ errore: "Nome, cognome, email e password sono obbligatori" });
+  }
+
+  if (!["DIPENDENTE", "REFERENTE"].includes(ruolo)) {
+    return res
+      .status(400)
+      .json({ errore: "Ruolo non valido: scegli Dipendente o Referente" });
+  }
+
+  const hash = await bcrypt.hash(password, 10); // mai salvare la password in chiaro
+
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO utenti (nome, cognome, email, password, ruolo)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, nome, cognome, email, ruolo`,
+      [nome.trim(), cognome.trim(), email.trim(), hash, ruolo],
+    );
+    res.status(201).json(rows[0]);
+  } catch (err) {
+    // 23505 = codice PostgreSQL di violazione UNIQUE: email già usata
+    if (err.code === "23505") {
+      return res.status(409).json({ errore: "Email già registrata" });
+    }
+    throw err; // altri errori: li gestisce app.js con un 500
+  }
+});
+
 module.exports = router;
